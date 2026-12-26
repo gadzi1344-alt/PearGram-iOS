@@ -40,6 +40,31 @@ jobs:
           git lfs version
           test "$(uname -m)" = arm64
 
+      - name: Verify iPhone Metal toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROBE="$RUNNER_TEMP/pear-metal-probe"
+          mkdir -p "$PROBE"
+          cat > "$PROBE/probe.metal" <<'METAL'
+          #include <metal_stdlib>
+          using namespace metal;
+          kernel void pear_probe(device uint *out [[buffer(0)]], uint id [[thread_position_in_grid]]) {
+            out[id] = id;
+          }
+          METAL
+          compile_probe() {
+            xcrun --sdk iphoneos metal -c -target air64-apple-ios15.0 \
+              "$PROBE/probe.metal" -o "$PROBE/probe.air"
+          }
+          if ! compile_probe; then
+            echo "Installing missing Metal component for selected Xcode"
+            xcodebuild -downloadComponent MetalToolchain
+            compile_probe
+          fi
+          test -s "$PROBE/probe.air"
+          echo "Metal compiler ready"
+
       - name: Configure PearGram and pin its public RSA key
         env:
           PEAR_RSA: ${{ inputs.rsa_public_key }}
@@ -100,6 +125,13 @@ jobs:
           team, bundle = "0000000000", "com.peargram.ios"
           now = datetime.datetime.utcnow().replace(microsecond=0)
           plistlib.dump({
+              # Metadata required by rules_apple's ExtractFromProvisioningProfile.
+              # This is only test metadata for compiling an unsigned IPA.
+              "AppIDName": "PearGram",
+              "TeamName": "PearGram unsigned test",
+              "Version": 1,
+              "TimeToLive": 30,
+              "IsXcodeManaged": False,
               "Name": f"iOS Team Provisioning Profile: {bundle}",
               "UUID": "11111111-2222-3333-4444-555555555555",
               "CreationDate": now,
@@ -151,7 +183,19 @@ jobs:
       - name: Show build errors
         if: failure()
         shell: bash
-        run: grep -n -E "error:|ERROR:" "$RUNNER_TEMP/build.log" | head -40 || true
+        run: |
+          if [ -f "$RUNNER_TEMP/build.log" ]; then
+            grep -n -E -C 4 'error:|ERROR:|KeyError:|Traceback|Exception:' "$RUNNER_TEMP/build.log" | tail -160 || true
+          fi
+
+      - name: Upload compilation log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PearGram-iOS-build-log
+          path: ${{ runner.temp }}/build.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Package physical-device IPA
         shell: bash
