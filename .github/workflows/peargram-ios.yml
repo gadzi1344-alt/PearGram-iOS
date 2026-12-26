@@ -89,6 +89,45 @@ jobs:
           git diff -- submodules/TelegramCore/Sources/Owpengram/OwpengramServers.swift > peargram-output/PearGram-server.patch
           git rev-parse HEAD > peargram-output/source-commit.txt
 
+      - name: Create placeholder provisioning profile (unsigned build only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          DIR="$HOME/Library/MobileDevice/Provisioning Profiles"
+          mkdir -p "$DIR"
+          python3 - <<'PY'
+          import datetime, plistlib
+          team, bundle = "0000000000", "com.peargram.ios"
+          now = datetime.datetime.utcnow().replace(microsecond=0)
+          plistlib.dump({
+              "Name": f"iOS Team Provisioning Profile: {bundle}",
+              "UUID": "11111111-2222-3333-4444-555555555555",
+              "CreationDate": now,
+              "ExpirationDate": now + datetime.timedelta(days=30),
+              "TeamIdentifier": [team],
+              "ApplicationIdentifierPrefix": [team],
+              "Platform": ["iOS"],
+              "DeveloperCertificates": [],
+              "Entitlements": {
+                  "application-identifier": f"{team}.{bundle}",
+                  "com.apple.developer.team-identifier": team,
+                  "keychain-access-groups": [f"{team}.*"],
+                  "com.apple.security.application-groups": [f"group.{bundle}"],
+                  "aps-environment": "development",
+                  "get-task-allow": True,
+              },
+          }, open("/tmp/profile.plist", "wb"))
+          PY
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=Placeholder" \
+            -keyout /tmp/p.key -out /tmp/p.crt
+          OUT="$DIR/peargram-placeholder.mobileprovision"
+          openssl smime -sign -nodetach -binary -outform der \
+            -signer /tmp/p.crt -inkey /tmp/p.key -in /tmp/profile.plist -out "$OUT"
+          security cms -D -i "$OUT" > /dev/null
+          rm /tmp/p.key
+          # Ad-hoc signing: no Apple certificate on the runner
+          echo 'build --ios_signing_cert_name=-' >> .bazelrc
+
       - name: Generate release Xcode project
         shell: bash
         run: |
@@ -107,7 +146,12 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/peargram-release-dd" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
-            build
+            build 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Show build errors
+        if: failure()
+        shell: bash
+        run: grep -n -E "error:|ERROR:" "$RUNNER_TEMP/build.log" | head -40 || true
 
       - name: Package physical-device IPA
         shell: bash
