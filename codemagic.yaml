@@ -1,0 +1,119 @@
+workflows:
+  peargram-ios-test:
+    name: PearGram iOS Test
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      xcode: "27.1"
+      groups:
+        - peargram
+      vars:
+        PEAR_HOST: "64.188.64.77"
+        PEAR_PORT: "2398"
+        PEAR_DC: "2"
+    scripts:
+      - name: Checkout dependencies
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR"
+          git lfs version
+          git config -f .gitmodules submodule.submodules/TgVoipWebrtc/tgcalls.url https://github.com/TelegramMessenger/tgcalls.git
+          git submodule sync --recursive
+          git submodule update --init --recursive
+          git lfs pull
+          git submodule foreach --recursive 'git lfs pull'
+      - name: Check build environment
+        script: |
+          cd "$CM_BUILD_DIR"
+          set -euo pipefail
+          uname -m
+          xcodebuild -version
+          xcodebuild -showsdks
+          git lfs version
+          test "$(uname -m)" = arm64
+      - name: Configure PearGram and pin its public RSA key
+        script: |
+          cd "$CM_BUILD_DIR"
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, json, os, re, subprocess, textwrap
+          from pathlib import Path
+          
+          host = os.environ["PEAR_HOST"]
+          port = int(os.environ["PEAR_PORT"])
+          dc = int(os.environ["PEAR_DC"])
+          body = "".join(os.environ["PEAR_RSA"].split())
+          der = base64.b64decode(body, validate=True)
+          if not 200 <= len(der) <= 1024:
+              raise SystemExit("Unexpected RSA public-key size")
+          pem = "-----BEGIN RSA PUBLIC KEY-----\n" + "\n".join(textwrap.wrap(body, 64)) + "\n-----END RSA PUBLIC KEY-----"
+          subprocess.run(["openssl", "rsa", "-RSAPublicKey_in", "-noout"], input=pem.encode(), check=True)
+          
+          path = Path("submodules/TelegramCore/Sources/Owpengram/OwpengramServers.swift")
+          source = path.read_text()
+          def replace(pattern, value, flags=0):
+              global source
+              source, n = re.subn(pattern, lambda _: value, source, flags=flags)
+              if n != 1:
+                  raise SystemExit(f"Expected one match, found {n}: {pattern}")
+          replace(r'static let defaultHost = "[^"]+"', f'static let defaultHost = "{host}"')
+          replace(r'static let defaultPort: Int32 = \d+', f'static let defaultPort: Int32 = {port}')
+          replace(r'static let owpengramRsaPublicKey = "-----BEGIN RSA PUBLIC KEY-----.*?-----END RSA PUBLIC KEY-----"', 'static let owpengramRsaPublicKey = ' + json.dumps(pem), re.S)
+          replace(r'name: "OwpenGram",', 'name: "PearGram",')
+          replace(r'serverDescription: "The public OwpenGram server\.",', 'serverDescription: "PearGram messenger server.",')
+          replace(r'(rsaPublicKey: owpengramRsaPublicKey,\s*isTelegram: false,\s*)mainDcId: 1', 'rsaPublicKey: owpengramRsaPublicKey,\n            isTelegram: false,\n            mainDcId: ' + str(dc))
+          # This build is for self-hosted accounts only; do not offer official
+          # Telegram login with the placeholder build credentials.
+          replace(r'return \[owpengram, telegram\] \+ customServers\(rootPath: rootPath\)', 'return [owpengram] + customServers(rootPath: rootPath)')
+          path.write_text(source)
+          print("PearGram endpoint and RSA public key patched")
+          
+          template = Path("build-system/owpengram-configuration.json.example")
+          cfg = json.loads(template.read_text())
+          cfg.update(bundle_id="com.peargram.ios", api_id="8",
+                     api_hash="0" * 32, team_id="0000000000")
+          Path("build-system/owpengram-configuration.json").write_text(json.dumps(cfg, indent=2) + "\n")
+          PY
+          mkdir -p peargram-output
+          git diff -- submodules/TelegramCore/Sources/Owpengram/OwpengramServers.swift > peargram-output/PearGram-server.patch
+          git rev-parse HEAD > peargram-output/source-commit.txt
+      - name: Generate release Xcode project
+        script: |
+          cd "$CM_BUILD_DIR"
+          set -euo pipefail
+          python3 -u build-system/Make/Make.py --overrideXcodeVersion \
+            --cacheDir "$HOME/telegram-bazel-cache" generateProject \
+            --configurationPath build-system/owpengram-configuration.json \
+            --xcodeManagedCodesigning --projectIncludeRelease
+      - name: Compile for iPhone (unsigned test)
+        script: |
+          cd "$CM_BUILD_DIR"
+          set -euo pipefail
+          xcodebuild -project Telegram/Telegram.xcodeproj \
+            -scheme Telegram -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$HOME/peargram-release-dd" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            build
+      - name: Package physical-device IPA
+        script: |
+          cd "$CM_BUILD_DIR"
+          set -euo pipefail
+          APP="$(find "$HOME/peargram-release-dd/Build/Products" -maxdepth 8 -type d -name Telegram.app -path '*Release-iphoneos*' -print -quit)"
+          test -n "$APP"
+          test "$(plutil -extract CFBundleSupportedPlatforms.0 raw "$APP/Info.plist")" = iPhoneOS
+          WORK="$(mktemp -d)"
+          mkdir -p "$WORK/Payload"
+          ditto "$APP" "$WORK/Payload/Telegram.app"
+          APP="$WORK/Payload/Telegram.app"
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName PearGram' "$APP/Info.plist" || /usr/libexec/PlistBuddy -c 'Add :CFBundleDisplayName string PearGram' "$APP/Info.plist"
+          find "$WORK/Payload" -name embedded.mobileprovision -delete
+          find "$WORK/Payload" -type d -name _CodeSignature -prune -exec rm -rf {} +
+          OUT="$CM_BUILD_DIR/peargram-output/PearGram-iOS-unsigned.ipa"
+          (cd "$WORK" && /usr/bin/zip -qry "$OUT" Payload)
+          test -s "$OUT"
+          shasum -a 256 "$OUT"
+    artifacts:
+      - peargram-output/PearGram-iOS-unsigned.ipa
+      - peargram-output/PearGram-server.patch
+      - peargram-output/source-commit.txt
