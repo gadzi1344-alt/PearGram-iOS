@@ -2469,12 +2469,57 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             }
         }
         
-        if firstMessage.isRestricted(platform: "ios", contentSettings: item.context.currentContentSettings.with { $0 }) {
+        let pearIsRestricted = firstMessage.isRestricted(platform: "ios", contentSettings: item.context.currentContentSettings.with { $0 })
+        let pearIsSuspiciousIncoming = item.associatedData.isSuspiciousPeer && firstMessage.effectivelyIncoming(item.context.account.peerId)
+        if pearIsRestricted {
             replyMarkup = nil
-        }
-        // A suspicious sender's buttons are not shown, as their links are not.
-        if item.associatedData.isSuspiciousPeer && firstMessage.effectivelyIncoming(item.context.account.peerId) {
-            replyMarkup = nil
+        } else {
+            // PearGram native Stars invoices have a server-validated checkout, not a URL
+            // or arbitrary callback. Keep report/block UI and hide all other suspicious
+            // sender actions. Only allow the actual bot's own incoming invoice.
+            var pearInvoice: TelegramMediaInvoice?
+            if !isPreview,
+               firstMessage.effectivelyIncoming(item.context.account.peerId),
+               firstMessage.forwardInfo == nil,
+               let bot = firstMessage.author as? TelegramUser,
+               bot.id == firstMessage.id.peerId,
+               bot.botInfo != nil,
+               !bot.isScam && !bot.isFake,
+               let invoice = firstMessage.media.compactMap({ $0 as? TelegramMediaInvoice }).first,
+               invoice.currency == "XTR", invoice.totalAmount > 0,
+               invoice.receiptMessageId == nil, invoice.extendedMedia == nil,
+               !invoice.flags.contains(.isTest),
+               let server = OwpengramServers.server(accountBasePath: item.context.account.basePath),
+               !server.isTelegram, server.host == "64.188.64.77", server.port == 2398 {
+                pearInvoice = invoice
+            }
+
+            if pearIsSuspiciousIncoming {
+                if pearInvoice != nil, let markup = replyMarkup {
+                    let paymentRows = markup.rows.compactMap { row -> ReplyMarkupRow? in
+                        let buttons = row.buttons.filter { button in
+                            if case .payment = button.action { return true }
+                            return false
+                        }
+                        return buttons.isEmpty ? nil : ReplyMarkupRow(buttons: buttons)
+                    }
+                    replyMarkup = paymentRows.isEmpty ? nil : ReplyMarkupMessageAttribute(rows: paymentRows, flags: markup.flags, placeholder: markup.placeholder)
+                } else {
+                    replyMarkup = nil
+                }
+            }
+
+            // Some compatible servers send a native invoice without a keyboard.
+            // Use the ordinary payment action only when no keyboard was supplied.
+            // The checkout still fetches the actual payment form from the server.
+            if let invoice = pearInvoice, replyMarkup == nil,
+               !firstMessage.attributes.contains(where: { $0 is ReplyMarkupMessageAttribute }) {
+                replyMarkup = ReplyMarkupMessageAttribute(rows: [
+                    ReplyMarkupRow(buttons: [
+                        ReplyMarkupButton(title: "\(invoice.totalAmount) ⭐️", titleWhenForwarded: nil, action: .payment, style: nil)
+                    ])
+                ], flags: [.inline], placeholder: nil)
+            }
         }
         
         if let forwardInfo = firstMessage.forwardInfo, forwardInfo.psaType != nil {
