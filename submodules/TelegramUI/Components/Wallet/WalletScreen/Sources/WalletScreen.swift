@@ -4670,7 +4670,7 @@ private final class PearVirtualMoneyView: UIView {
     private let amount = UITextField()
     private let send = UIButton(type: .system)
     private let disposable = MetaDisposable()
-    private var timer: Timer?
+    private var timer: Foundation.Timer?
     private var uid = ""
     private var busy = false
     private var valid = false
@@ -4760,13 +4760,13 @@ private final class PearVirtualMoneyView: UIView {
         self.timer = nil
         if self.window != nil {
             self.reload()
-            self.timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.reload() }
+            self.timer = Foundation.Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.reload() }
         }
     }
     @objc private func closePressed() { self.closeAction?() }
     @objc private func addFunds() {
         if let url = URL(string: "https://peargram-fragment.duckdns.org/?tab=swap") {
-            self.context.sharedContext.applicationBindings.openUrl(url.absoluteString)
+            UIApplication.shared.open(url, options: [:], completionHandler: nil)
         }
     }
     private func format(_ n: Int64) -> String { return "\(n / 10).\(n % 10) GRAM" }
@@ -4891,6 +4891,7 @@ public final class WalletScreen: ViewControllerComponentContainer {
     /// Draws its own header (its Display bar only holds the iPhone Duo side column's back); it takes part in navigation
     /// transitions itself.
     override public var navigationBarTransitionSource: NavigationBarTransitionSource? {
+        if self.pearMoneyEnabled { return nil }
         guard self.isNodeLoaded else {
             return nil
         }
