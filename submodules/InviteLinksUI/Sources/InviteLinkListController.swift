@@ -285,7 +285,7 @@ private func inviteLinkListControllerEntries(presentationData: PresentationData,
     let mainInvite: ExportedInvitation?
     var isPublic = false
     if let peer = peer, let address = peer.addressName, !address.isEmpty && admin == nil {
-        mainInvite = .link(link: "t.me/\(address)", title: nil, isPermanent: true, requestApproval: false, isRevoked: false, adminId: EnginePeer.Id(0), date: 0, startDate: nil, expireDate: nil, usageLimit: nil, count: nil, requestedCount: nil, pricing: nil)
+        mainInvite = .link(link: "pear-me.duckdns.org/\(address)", title: nil, isPermanent: true, requestApproval: false, isRevoked: false, adminId: EnginePeer.Id(0), date: 0, startDate: nil, expireDate: nil, usageLimit: nil, count: nil, requestedCount: nil, pricing: nil)
         isPublic = true
     } else if let invites = invites, let invite = invites.first(where: { $0.isPermanent && !$0.isRevoked }) {
         mainInvite = invite
@@ -433,7 +433,7 @@ public func inviteLinkListController(context: AccountContext, updatedPresentatio
         guard let inviteLink = invite.link else {
             return
         }
-        let shareController = context.sharedContext.makeShareScreen(context: context, params: ShareControllerParams(subject: .url(inviteLink), updatedPresentationData: updatedPresentationData, actionCompleted: {
+        let shareController = context.sharedContext.makeShareScreen(context: context, params: ShareControllerParams(subject: .url(OwpengramServers.publicShareURL(inviteLink)), updatedPresentationData: updatedPresentationData, actionCompleted: {
             let presentationData = context.sharedContext.currentPresentationData.with { $0 }
             presentControllerImpl?(UndoOverlayController(presentationData: presentationData, content: .linkCopied(title: nil, text: presentationData.strings.InviteLink_InviteLinkCopiedText), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), nil)
         }, completed: { peerIds in
@@ -489,7 +489,7 @@ public func inviteLinkListController(context: AccountContext, updatedPresentatio
         let controller = InviteLinkViewController(context: context, updatedPresentationData: updatedPresentationData, peerId: peerId, invite: invite, invitationsContext: nil, revokedInvitationsContext: revokedInvitesContext, importersContext: nil)
         pushControllerImpl?(controller)
     }, copyLink: { invite in
-        UIPasteboard.general.string = invite.link
+        UIPasteboard.general.string = OwpengramServers.publicShareOptionalURL(invite.link)
         
         dismissTooltipsImpl?()
         
@@ -529,7 +529,7 @@ public func inviteLinkListController(context: AccountContext, updatedPresentatio
 
                 dismissTooltipsImpl?()
 
-                UIPasteboard.general.string = invite.link
+                UIPasteboard.general.string = OwpengramServers.publicShareOptionalURL(invite.link)
 
                 let presentationData = context.sharedContext.currentPresentationData.with { $0 }
                 presentControllerImpl?(UndoOverlayController(presentationData: presentationData, content: .linkCopied(title: nil, text: presentationData.strings.InviteLink_InviteLinkCopiedText), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), nil)
@@ -660,7 +660,7 @@ public func inviteLinkListController(context: AccountContext, updatedPresentatio
             
             dismissTooltipsImpl?()
             
-            UIPasteboard.general.string = invite.link
+            UIPasteboard.general.string = OwpengramServers.publicShareOptionalURL(invite.link)
 
             let presentationData = context.sharedContext.currentPresentationData.with { $0 }
             presentControllerImpl?(UndoOverlayController(presentationData: presentationData, content: .linkCopied(title: nil, text: presentationData.strings.InviteLink_InviteLinkCopiedText), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), nil)
@@ -677,7 +677,7 @@ public func inviteLinkListController(context: AccountContext, updatedPresentatio
                         return
                     }
                 
-                    let shareController = context.sharedContext.makeShareScreen(context: context, params: ShareControllerParams(subject: .url(inviteLink), updatedPresentationData: updatedPresentationData, actionCompleted: {
+                    let shareController = context.sharedContext.makeShareScreen(context: context, params: ShareControllerParams(subject: .url(OwpengramServers.publicShareURL(inviteLink)), updatedPresentationData: updatedPresentationData, actionCompleted: {
                         let presentationData = context.sharedContext.currentPresentationData.with { $0 }
                         presentControllerImpl?(UndoOverlayController(presentationData: presentationData, content: .linkCopied(title: nil, text: presentationData.strings.InviteLink_InviteLinkCopiedText), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), nil)
                     }, completed: { peerIds in

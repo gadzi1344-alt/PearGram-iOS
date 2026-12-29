@@ -15,7 +15,7 @@ public func channelVisibilityUsernameReleasedBySave(editableUsername: String?, s
 /// formatted string (`usernameRanges`, in UTF-16 offsets), together with the `t.me/` before it, between `**`. Usernames
 /// hold only letters, digits and underscores, none of which the alert's markdown reads.
 public func channelVisibilityPrivateConfirmationMarkdownText(_ text: String, usernameRanges: [NSRange]) -> String {
-    let linkPrefix = "t.me/" as NSString
+    let linkPrefix = "pear-me.duckdns.org/" as NSString
     let result = NSMutableString(string: text)
     let length = result.length
     for range in usernameRanges.sorted(by: { $0.location > $1.location }) {

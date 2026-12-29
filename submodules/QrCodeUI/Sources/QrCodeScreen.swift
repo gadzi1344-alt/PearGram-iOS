@@ -531,14 +531,14 @@ public final class QrCodeScreen: ViewControllerComponentContainer {
         var link: String {
             switch self {
             case let .peer(peer):
-                return "https://t.me/\(peer.addressName ?? "")"
+                return "https://pear-me.duckdns.org/\(peer.addressName ?? "")"
             case let .invite(invite, _):
-                return invite.link ?? ""
+                return OwpengramServers.publicShareOptionalURL(invite.link) ?? ""
             case let .chatFolder(slug):
                 if slug.hasPrefix("https://") {
-                    return slug
+                    return OwpengramServers.publicShareURL(slug)
                 } else {
-                    return "https://t.me/addlist/\(slug)"
+                    return "https://pear-me.duckdns.org/addlist/\(slug)"
                 }
             case let .proxy(server, externalLink):
                 var link: String

@@ -90,6 +90,77 @@ jobs:
           xcrun swiftc -frontend -parse 'submodules/TelegramUI/Components/Gifts/GiftViewScreen/Sources/GiftAuctionBidScreen.swift'
           ! grep -nE 'https://t\\.me/(nft|auction)/' 'submodules/TelegramUI/Components/Gifts/GiftViewScreen/Sources/GiftViewScreen.swift' 'submodules/TelegramUI/Components/Gifts/GiftViewScreen/Sources/GiftAuctionViewScreen.swift' 'submodules/TelegramUI/Components/Gifts/GiftViewScreen/Sources/GiftAuctionBidScreen.swift' 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift'
 
+      - name: Verify PearGram public link routing
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcrun swiftc -frontend -parse 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoProfileItems.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenOpenPeerInfoContextMenu.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenOpenURL.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenDisplayGiftsContextMenu.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramUI/Components/Chat/ChatQrCodeScreen/Sources/ChatQrCodeScreen.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramUI/Components/Chat/ChatMessageItemCommon/Sources/ChatMessageCopyLink.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramUI/Sources/Chat/ChatControllerOpenTimecodeContextMenu.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramUI/Components/Settings/AutomaticBusinessMessageSetupScreen/Sources/BusinessLinksSetupScreen.swift'
+          xcrun swiftc -frontend -parse 'submodules/SettingsUI/Sources/UsernameSetupController.swift'
+          xcrun swiftc -frontend -parse 'submodules/PeerInfoUI/Sources/ChannelVisibilityController.swift'
+          xcrun swiftc -frontend -parse 'submodules/PeerInfoUI/Sources/ChannelVisibilityPrivateConfirmation.swift'
+          xcrun swiftc -frontend -parse 'submodules/StickerPackPreviewUI/Sources/StickerPackScreen.swift'
+          xcrun swiftc -frontend -parse 'submodules/SettingsUI/Sources/Stickers/ArchivedStickerPacksController.swift'
+          xcrun swiftc -frontend -parse 'submodules/SettingsUI/Sources/Stickers/InstalledStickerPacksController.swift'
+          xcrun swiftc -frontend -parse 'submodules/SettingsUI/Sources/ThemePickerController.swift'
+          xcrun swiftc -frontend -parse 'submodules/SettingsUI/Sources/Themes/EditThemeController.swift'
+          xcrun swiftc -frontend -parse 'submodules/SettingsUI/Sources/Themes/ThemePreviewController.swift'
+          xcrun swiftc -frontend -parse 'submodules/SettingsUI/Sources/Themes/ThemeSettingsController.swift'
+          xcrun swiftc -frontend -parse 'submodules/ShareController/Sources/ExternalShare.swift'
+          xcrun swiftc -frontend -parse 'submodules/PremiumUI/Sources/PremiumGiftCodeScreen.swift'
+          xcrun swiftc -frontend -parse 'submodules/InviteLinksUI/Sources/InviteLinkListController.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramCore/Sources/Owpengram/OwpengramServers.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramCore/Sources/TelegramEngine/Messages/ExportMessageLink.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramCore/Sources/TelegramEngine/Messages/Stories.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramCore/Sources/TelegramEngine/Peers/ContactToken.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramCore/Sources/TelegramEngine/Peers/ChatFolders.swift'
+          xcrun swiftc -frontend -parse 'submodules/InviteLinksUI/Sources/InviteLinkViewController.swift'
+          xcrun swiftc -frontend -parse 'submodules/InviteLinksUI/Sources/InviteLinkInviteController.swift'
+          xcrun swiftc -frontend -parse 'submodules/InviteLinksUI/Sources/FolderInviteLinkListController.swift'
+          xcrun swiftc -frontend -parse 'submodules/ChatListUI/Sources/ChatListFilterPresetController.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramUI/Components/ChatFolderLinkPreviewScreen/Sources/ChatFolderLinkPreviewScreen.swift'
+          xcrun swiftc -frontend -parse 'submodules/InviteLinksUI/Sources/ItemListFolderInviteLinkListItem.swift'
+          xcrun swiftc -frontend -parse 'submodules/InviteLinksUI/Sources/ItemListPermanentInviteLinkItem.swift'
+          xcrun swiftc -frontend -parse 'submodules/InviteLinksUI/Sources/ItemListFolderInviteLinkItem.swift'
+          xcrun swiftc -frontend -parse 'submodules/InviteLinksUI/Sources/ItemListInviteLinkItem.swift'
+          xcrun swiftc -frontend -parse 'submodules/QrCodeUI/Sources/QrCodeScreen.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramCallsUI/Sources/VideoChatScreen.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramCallsUI/Sources/VideoChatScreenInviteMembers.swift'
+          xcrun swiftc -frontend -parse 'submodules/StatisticsUI/Sources/ChannelStatsController.swift'
+          xcrun swiftc -frontend -parse 'submodules/WebUI/Sources/WebAppController.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramUI/Components/Chat/ChatMessageItemCommon/Tests/ChatMessageCopyLinkTests.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramUI/Components/PeerInfo/ProfileModel/Sources/ProfileTopic.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/Actions/ProfileHeaderTapHandler.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/Actions/ProfilePaneMenus.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/Actions/ProfileSharingHandler.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramUI/Components/PeerInfo/ProfileModel/Tests/ProfileTopicTests.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileScreenComponent.swift'
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          s = Path("submodules/TelegramCore/Sources/Owpengram/OwpengramServers.swift").read_text()
+          body = s[s.index("// PearGram-generated links only"):s.index("/// Hosts the official Telegram link parser understands.")]
+          hosts = re.search(r'public static let telegramMeHosts: Set<String> = [^\n]+', s).group(0)
+          Path("/tmp/peargram-url-check.swift").write_text("import Foundation\nenum OwpengramServers {\n" + body + "\n" + hosts + "\n}\n" + """
+          precondition(OwpengramServers.publicShareURL("https://t.me/channel/42?single") == "https://pear-me.duckdns.org/channel/42?single")
+          precondition(OwpengramServers.publicShareURL("https://t.me/+abcd") == "https://pear-me.duckdns.org/+abcd")
+          precondition(OwpengramServers.publicShareURL("telegram.me/addlist/abc") == "https://pear-me.duckdns.org/addlist/abc")
+          precondition(OwpengramServers.publicShareURL("https://pear-me.duckdns.org/nft/Test-1") == "https://pear-me.duckdns.org/nft/Test-1")
+          precondition(OwpengramServers.publicShareURL("https://example.org/t.me") == "https://example.org/t.me")
+          precondition(OwpengramServers.publicShareURL("https://someone@t.me/abc") == "https://someone@t.me/abc")
+          precondition(OwpengramServers.publicShareOptionalURL(nil) == nil)
+          print("PearGram public URL tests passed")
+          """)
+          PY
+          xcrun swift /tmp/peargram-url-check.swift
+
       - name: Configure PearGram and pin its public RSA key
         env:
           PEAR_RSA: ${{ inputs.rsa_public_key }}

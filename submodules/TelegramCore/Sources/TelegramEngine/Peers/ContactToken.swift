@@ -28,7 +28,7 @@ func _internal_exportContactToken(account: Account) -> Signal<ExportedContactTok
     |> map { result -> ExportedContactToken? in
         if let result = result, case let .exportedContactToken(exportedContactTokenData) = result {
             let (url, expires) = (exportedContactTokenData.url, exportedContactTokenData.expires)
-            return ExportedContactToken(url: url, expires: expires)
+            return ExportedContactToken(url: OwpengramServers.publicShareURL(url), expires: expires)
         } else {
             return nil
         }

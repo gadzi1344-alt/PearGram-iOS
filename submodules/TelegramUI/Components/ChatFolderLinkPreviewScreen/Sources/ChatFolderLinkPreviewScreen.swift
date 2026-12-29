@@ -507,7 +507,7 @@ private final class ChatFolderLinkPreviewContentComponent: Component {
                     let itemComponent = LinkListItemComponent(
                         theme: component.theme,
                         sideInset: 0.0,
-                        title: link.title.isEmpty ? link.link : link.title,
+                        title: link.title.isEmpty ? OwpengramServers.publicShareURL(link.link) : link.title,
                         link: link,
                         label: subtitle,
                         selectionState: .none,
@@ -871,7 +871,7 @@ private final class ChatFolderLinkPreviewScreenComponent: Component {
             }, action: { [weak self] _, f in
                 f(.default)
 
-                UIPasteboard.general.string = link.link
+                UIPasteboard.general.string = OwpengramServers.publicShareURL(link.link)
 
                 if let self, let component = self.component, let controller = self.environment?.controller() {
                     let presentationData = component.context.sharedContext.currentPresentationData.with { $0 }

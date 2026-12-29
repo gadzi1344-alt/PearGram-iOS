@@ -38,5 +38,5 @@ public struct ProfileTopic: Equatable {
 /// `https://t.me/c/<channel id>/<thread>`.
 public func profileTopicLink(username: String?, channelId: Int64, threadId: Int64) -> String {
     let main = username ?? "c/\(channelId)"
-    return "https://t.me/\(main)/\(threadId)"
+    return "https://pear-me.duckdns.org/\(main)/\(threadId)"
 }

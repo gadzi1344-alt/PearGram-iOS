@@ -216,9 +216,9 @@ extension PeerInfoScreenNode {
     func openUsername(value: String, isMainUsername: Bool, progress: Promise<Bool>?) {
         let url: String
         if value.hasPrefix("https://") {
-            url = value
+            url = OwpengramServers.publicShareURL(value)
         } else {
-            url = "https://t.me/\(value)"
+            url = "https://pear-me.duckdns.org/\(value)"
         }
         
         let openShare: (TelegramCollectibleItemInfo?) -> Void = { [weak self] collectibleItemInfo in

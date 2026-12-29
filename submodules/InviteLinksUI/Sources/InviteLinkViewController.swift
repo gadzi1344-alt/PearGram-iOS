@@ -599,7 +599,7 @@ public final class InviteLinkViewController: ViewController {
                     self?.controller?.push(subscriptionController)
                 })
             }, copyLink: { [weak self] invite in
-                UIPasteboard.general.string = invite.link
+                UIPasteboard.general.string = OwpengramServers.publicShareOptionalURL(invite.link)
                 
                 self?.controller?.dismissAllTooltips()
                 
@@ -609,7 +609,7 @@ public final class InviteLinkViewController: ViewController {
                 guard let inviteLink = invite.link else {
                     return
                 }
-                let shareController = context.sharedContext.makeShareScreen(context: context, params: ShareControllerParams(subject: .url(inviteLink), actionCompleted: { [weak self] in
+                let shareController = context.sharedContext.makeShareScreen(context: context, params: ShareControllerParams(subject: .url(OwpengramServers.publicShareURL(inviteLink)), actionCompleted: { [weak self] in
                     let presentationData = context.sharedContext.currentPresentationData.with { $0 }
                     self?.controller?.present(UndoOverlayController(presentationData: presentationData, content: .linkCopied(title: nil, text: presentationData.strings.InviteLink_InviteLinkCopiedText), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), in: .window(.root))
                 }, completed: { [weak self] peerIds in
@@ -697,7 +697,7 @@ public final class InviteLinkViewController: ViewController {
                     }, action: { [weak self] _, f in
                         f(.dismissWithoutContent)
                         
-                        UIPasteboard.general.string = invite.link
+                        UIPasteboard.general.string = OwpengramServers.publicShareOptionalURL(invite.link)
       
                         self?.controller?.dismissAllTooltips()
                         

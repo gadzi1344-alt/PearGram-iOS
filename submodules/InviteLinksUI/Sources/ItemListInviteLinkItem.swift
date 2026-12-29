@@ -372,7 +372,7 @@ public class ItemListInviteLinkItemNode: ListViewItemNode, ItemListItemNode {
                 bottomIconColor = topIconColor
             }
             
-            let inviteLink = item.invite?.link?.replacingOccurrences(of: "https://", with: "") ?? ""
+            let inviteLink = item.invite.flatMap { OwpengramServers.publicShareOptionalURL($0.link)?.replacingOccurrences(of: "https://", with: "") } ?? ""
             var titleText = inviteLink
             var subtitleText: String = ""
             var pricingAttributedText: NSMutableAttributedString?

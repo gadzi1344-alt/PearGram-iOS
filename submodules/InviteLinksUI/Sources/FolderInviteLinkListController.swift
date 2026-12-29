@@ -374,7 +374,7 @@ public func folderInviteLinkListController(context: AccountContext, updatedPrese
     }
     
     let arguments = FolderInviteLinkListControllerArguments(context: context, shareMainLink: { inviteLink in
-        let shareController = context.sharedContext.makeShareScreen(context: context, params: ShareControllerParams(subject: .url(inviteLink), updatedPresentationData: updatedPresentationData, actionCompleted: {
+        let shareController = context.sharedContext.makeShareScreen(context: context, params: ShareControllerParams(subject: .url(OwpengramServers.publicShareURL(inviteLink)), updatedPresentationData: updatedPresentationData, actionCompleted: {
             let presentationData = context.sharedContext.currentPresentationData.with { $0 }
             presentControllerImpl?(UndoOverlayController(presentationData: presentationData, content: .linkCopied(title: nil, text: presentationData.strings.InviteLink_InviteLinkCopiedText), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), nil)
         }, completed: { peerIds in
@@ -428,7 +428,7 @@ public func folderInviteLinkListController(context: AccountContext, updatedPrese
         presentControllerImpl?(shareController, nil)
     }, openMainLink: { _ in
     }, copyLink: { link in
-        UIPasteboard.general.string = link
+        UIPasteboard.general.string = OwpengramServers.publicShareURL(link)
         
         dismissTooltipsImpl?()
         
@@ -469,7 +469,7 @@ public func folderInviteLinkListController(context: AccountContext, updatedPrese
             
             dismissTooltipsImpl?()
             
-            UIPasteboard.general.string = invite.link
+            UIPasteboard.general.string = OwpengramServers.publicShareOptionalURL(invite.link)
             
             let presentationData = context.sharedContext.currentPresentationData.with { $0 }
             presentControllerImpl?(UndoOverlayController(presentationData: presentationData, content: .linkCopied(title: nil, text: presentationData.strings.InviteLink_InviteLinkCopiedText), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), nil)

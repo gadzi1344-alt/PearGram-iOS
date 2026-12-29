@@ -58,11 +58,12 @@ public struct ExportedChatFolderLink: Equatable {
 
 public extension ExportedChatFolderLink {
     var slug: String {
-        var slug = self.link
-        if slug.hasPrefix("https://t.me/addlist/") {
-            slug = String(slug[slug.index(slug.startIndex, offsetBy: "https://t.me/addlist/".count)...])
+        let normalized = OwpengramServers.publicShareURL(self.link)
+        let prefix = OwpengramServers.pearPublicURLBase + "addlist/"
+        if normalized.hasPrefix(prefix) {
+            return String(normalized.dropFirst(prefix.count))
         }
-        return slug
+        return self.link
     }
 }
 

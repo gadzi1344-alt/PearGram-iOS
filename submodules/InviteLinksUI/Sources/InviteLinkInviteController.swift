@@ -910,7 +910,7 @@ private final class InviteLinkInviteSheetComponent: Component {
                 f(.dismissWithoutContent)
 
                 if let invite = invite {
-                    UIPasteboard.general.string = invite.link
+                    UIPasteboard.general.string = OwpengramServers.publicShareOptionalURL(invite.link)
 
                     controller?.dismissAllTooltips()
 
@@ -1045,7 +1045,7 @@ private final class InviteLinkInviteSheetComponent: Component {
         }
 
         private func copyLink(invite: ExportedInvitation) {
-            UIPasteboard.general.string = invite.link
+            UIPasteboard.general.string = OwpengramServers.publicShareOptionalURL(invite.link)
 
             guard let component = self.component, let controller = self.controller else {
                 return
@@ -1066,7 +1066,7 @@ private final class InviteLinkInviteSheetComponent: Component {
                 return
             }
             let context = component.context
-            let shareController = context.sharedContext.makeShareScreen(context: context, params: ShareControllerParams(subject: .url(inviteLink), updatedPresentationData: self.currentUpdatedPresentationData, actionCompleted: { [weak self] in
+            let shareController = context.sharedContext.makeShareScreen(context: context, params: ShareControllerParams(subject: .url(OwpengramServers.publicShareURL(inviteLink)), updatedPresentationData: self.currentUpdatedPresentationData, actionCompleted: { [weak self] in
                 if let self {
                     let presentationData = context.sharedContext.currentPresentationData.with { $0 }
                     self.controller?.present(UndoOverlayController(presentationData: presentationData, content: .linkCopied(title: nil, text: presentationData.strings.Conversation_LinkCopied), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), in: .window(.root))

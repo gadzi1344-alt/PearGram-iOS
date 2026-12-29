@@ -1904,7 +1904,7 @@ public func chatListFilterPresetController(context: AccountContext, currentPrese
                     
                     //dismissTooltipsImpl?()
                     
-                    UIPasteboard.general.string = invite.link
+                    UIPasteboard.general.string = OwpengramServers.publicShareURL(invite.link)
                     
                     let presentationData = context.sharedContext.currentPresentationData.with { $0 }
                     presentControllerImpl?(UndoOverlayController(presentationData: presentationData, content: .linkCopied(title: nil, text: presentationData.strings.InviteLink_InviteLinkCopiedText), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), nil)

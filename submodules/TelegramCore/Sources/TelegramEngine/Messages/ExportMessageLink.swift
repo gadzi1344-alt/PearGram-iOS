@@ -27,7 +27,7 @@ public func _internal_exportMessageLink(postbox: Postbox, network: Network, peer
                 switch res {
                     case let .exportedMessageLink(exportedMessageLinkData):
                         let (link, _) = (exportedMessageLinkData.link, exportedMessageLinkData.html)
-                        return link
+                        return OwpengramServers.publicShareURL(link)
                 }
             } |> `catch` { _ -> Signal<String?, NoError> in
                 return .single(nil)

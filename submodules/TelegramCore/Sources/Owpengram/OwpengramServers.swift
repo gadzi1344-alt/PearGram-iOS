@@ -269,6 +269,28 @@ public enum OwpengramServers {
 
     // MARK: - Links
 
+    // PearGram-generated links only. Never apply this to arbitrary message text or incoming redirects.
+    public static let pearPublicURLBase = "https://pear-me.duckdns.org/"
+
+    public static func publicShareURL(_ value: String) -> String {
+        let candidate = value.contains("://") ? value : "https://" + value
+        guard var components = URLComponents(string: candidate),
+              let scheme = components.scheme?.lowercased(), scheme == "http" || scheme == "https",
+              let host = components.host?.lowercased(),
+              telegramMeHosts.contains(host) || host == "pear-me.duckdns.org",
+              components.user == nil, components.password == nil else {
+            return value
+        }
+        components.scheme = "https"
+        components.host = "pear-me.duckdns.org"
+        components.port = nil
+        return components.string ?? value
+    }
+
+    public static func publicShareOptionalURL(_ value: String?) -> String? {
+        return value.map { publicShareURL($0) }
+    }
+
     /// Hosts the official Telegram link parser understands.
     public static let telegramMeHosts: Set<String> = ["t.me", "telegram.me", "telegram.dog"]
 
@@ -281,7 +303,7 @@ public enum OwpengramServers {
         if !server.host.isEmpty {
             result.insert(server.host.lowercased())
         }
-        if server.host == "64.188.64.77" && server.port == 2398 {
+        if (server.host == defaultHost && server.port == defaultPort) || (server.host == "64.188.64.77" && server.port == 2398) || server.host.lowercased() == "pear-me.duckdns.org" {
             result.insert("pear-me.duckdns.org")
         }
         if let meUrlPrefix, let host = URL(string: meUrlPrefix)?.host?.lowercased(), !host.isEmpty {
@@ -297,24 +319,16 @@ public enum OwpengramServers {
         if let prefix = meUrlPrefix?.trimmingCharacters(in: .whitespacesAndNewlines), !prefix.isEmpty, let host = URL(string: prefix)?.host, !host.isEmpty, !telegramMeHosts.contains(host.lowercased()) {
             return prefix.hasSuffix("/") ? prefix : prefix + "/"
         }
-        return "https://pear-me.duckdns.org/"
+        return pearPublicURLBase
     }
 
     /// Public gift links are owned by the account's server, not by Telegram.
-    /// Keep the official form for other accounts; only the pinned PearGram server
-    /// is mapped to the PearGram public HTTPS hostname.
+    /// In the PearGram build, public gift links use the same canonical host as all other shares.
     public static func giftShareURL(slug: String, accountBasePath basePath: String, auction: Bool = false) -> String {
-        let host: String
-        if let server = server(accountBasePath: basePath),
-           (server.host == defaultHost && server.port == defaultPort) || server.host.lowercased() == "pear-me.duckdns.org" {
-            host = "pear-me.duckdns.org"
-        } else {
-            host = "t.me"
-        }
         let allowed = CharacterSet.urlPathAllowed.subtracting(CharacterSet(charactersIn: "/?#%"))
         let encodedSlug = slug.addingPercentEncoding(withAllowedCharacters: allowed) ?? slug
         let route = auction ? "auction" : "nft"
-        return "https://\(host)/\(route)/\(encodedSlug)"
+        return pearPublicURLBase + route + "/" + encodedSlug
     }
 
     /// `owpg://<host>/<rest>`: a link to an object on the server with that link host. Not `owpg://<command>`

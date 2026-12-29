@@ -34,7 +34,7 @@ public func chatMessageCopyLinkKind(message: EngineRawMessage) -> ChatMessageCop
 /// message, which `t.me/c/` resolution opens in its conversation.
 public func directMessagesMessageLink(exportedLink: String?, messageId: EngineMessage.Id) -> String {
     if let exportedLink {
-        return exportedLink
+        return OwpengramServers.publicShareURL(exportedLink)
     }
-    return "https://t.me/c/\(messageId.peerId.id._internalGetInt64Value())/\(messageId.id)"
+    return "https://pear-me.duckdns.org/c/\(messageId.peerId.id._internalGetInt64Value())/\(messageId.id)"
 }

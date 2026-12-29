@@ -2917,7 +2917,7 @@ func _internal_exportStoryLink(account: Account, peerId: EnginePeer.Id, id: Int3
             switch result {
             case let .exportedStoryLink(exportedStoryLinkData):
                 let link = exportedStoryLinkData.link
-                return link
+                return OwpengramServers.publicShareURL(link)
             }
         }
     }
