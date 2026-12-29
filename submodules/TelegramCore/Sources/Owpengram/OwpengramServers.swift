@@ -300,6 +300,23 @@ public enum OwpengramServers {
         return "https://pear-me.duckdns.org/"
     }
 
+    /// Public gift links are owned by the account's server, not by Telegram.
+    /// Keep the official form for other accounts; only the pinned PearGram server
+    /// is mapped to the PearGram public HTTPS hostname.
+    public static func giftShareURL(slug: String, accountBasePath basePath: String, auction: Bool = false) -> String {
+        let host: String
+        if let server = server(accountBasePath: basePath),
+           (server.host == defaultHost && server.port == defaultPort) || server.host.lowercased() == "pear-me.duckdns.org" {
+            host = "pear-me.duckdns.org"
+        } else {
+            host = "t.me"
+        }
+        let allowed = CharacterSet.urlPathAllowed.subtracting(CharacterSet(charactersIn: "/?#%"))
+        let encodedSlug = slug.addingPercentEncoding(withAllowedCharacters: allowed) ?? slug
+        let route = auction ? "auction" : "nft"
+        return "https://\(host)/\(route)/\(encodedSlug)"
+    }
+
     /// `owpg://<host>/<rest>`: a link to an object on the server with that link host. Not `owpg://<command>`
     /// (`resolve`, `join`, `localpeer`...), which works like `tg://` on the current account, and not `addserver`.
     public static func isServerLinkHost(_ host: String) -> Bool {

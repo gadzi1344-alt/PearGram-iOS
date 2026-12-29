@@ -332,7 +332,7 @@ private final class GiftAuctionViewSheetContent: CombinedComponent {
             
             var link = ""
             if case let .generic(gift) = self.auctionContext.gift, let slug = gift.auctionSlug {
-                link = "https://t.me/auction/\(slug)"
+                link = OwpengramServers.giftShareURL(slug: slug, accountBasePath: self.context.account.basePath, auction: true)
             }
             
             let shareController = self.context.sharedContext.makeShareScreen(
@@ -437,7 +437,7 @@ private final class GiftAuctionViewSheetContent: CombinedComponent {
             
             var link = ""
             if case let .generic(gift) = gift, let slug = gift.auctionSlug {
-                link = "https://t.me/auction/\(slug)"
+                link = OwpengramServers.giftShareURL(slug: slug, accountBasePath: self.context.account.basePath, auction: true)
             }
             
             var items: [ContextMenuItem] = []

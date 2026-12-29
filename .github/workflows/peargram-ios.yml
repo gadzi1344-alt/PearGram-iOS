@@ -1,7 +1,7 @@
 name: PearGram iOS Release
 on:
   push:
-    branches: [peargram/ios-release, peargram/ios-history-nft, peargram/ios-polish-pg12]
+    branches: [peargram/ios-release, peargram/ios-history-nft, peargram/ios-polish-pg12, peargram/ios-pg13-links]
   workflow_dispatch:
     inputs:
       rsa_public_key:
@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.ref == 'refs/heads/peargram/ios-polish-pg12' && 'peargram-ios-polish-pg12' || github.ref == 'refs/heads/peargram/ios-history-nft' && 'peargram-ios-history-nft' || 'peargram-ios-test' }}
+  group: ${{ github.ref == 'refs/heads/peargram/ios-pg13-links' && 'peargram-ios-pg13-links' || github.ref == 'refs/heads/peargram/ios-polish-pg12' && 'peargram-ios-polish-pg12' || github.ref == 'refs/heads/peargram/ios-history-nft' && 'peargram-ios-history-nft' || 'peargram-ios-test' }}
   cancel-in-progress: false
 
 jobs:
@@ -80,6 +80,15 @@ jobs:
           xcrun swiftc -frontend -parse 'submodules/TelegramUI/Components/ChatList/ChatListV2Screen/Sources/ChatListV2ScreenStories.swift'
           xcrun swiftc -frontend -parse 'submodules/TelegramUI/Sources/TelegramRootController.swift'
           xcrun swiftc -frontend -parse 'submodules/TelegramUI/Components/Gifts/GiftOptionsScreen/Sources/GiftOptionsScreen.swift'
+
+      - name: Verify gift share and auction link call sites
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcrun swiftc -frontend -parse 'submodules/TelegramUI/Components/Gifts/GiftViewScreen/Sources/GiftViewScreen.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramUI/Components/Gifts/GiftViewScreen/Sources/GiftAuctionViewScreen.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramUI/Components/Gifts/GiftViewScreen/Sources/GiftAuctionBidScreen.swift'
+          ! grep -nE 'https://t\\.me/(nft|auction)/' 'submodules/TelegramUI/Components/Gifts/GiftViewScreen/Sources/GiftViewScreen.swift' 'submodules/TelegramUI/Components/Gifts/GiftViewScreen/Sources/GiftAuctionViewScreen.swift' 'submodules/TelegramUI/Components/Gifts/GiftViewScreen/Sources/GiftAuctionBidScreen.swift' 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift'
 
       - name: Configure PearGram and pin its public RSA key
         env:

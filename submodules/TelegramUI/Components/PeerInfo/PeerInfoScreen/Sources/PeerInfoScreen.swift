@@ -2575,7 +2575,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                 }
             }
             if !found {
-                self.openUrl(url: "https://t.me/nft/\(slug)", concealed: false, external: false)
+                self.openUrl(url: OwpengramServers.giftShareURL(slug: slug, accountBasePath: self.context.account.basePath), concealed: false, external: false)
             }
         }
         

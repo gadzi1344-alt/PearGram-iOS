@@ -1540,7 +1540,7 @@ private final class GiftViewSheetContent: CombinedComponent {
                     shareStory(gift)
                 }
             }
-            let link = "https://t.me/nft/\(gift.slug)"
+            let link = OwpengramServers.giftShareURL(slug: gift.slug, accountBasePath: self.context.account.basePath)
             let shareController = self.context.sharedContext.makeShareScreen(
                 context: self.context,
                 params: ShareControllerParams(
@@ -2512,7 +2512,7 @@ private final class GiftViewSheetContent: CombinedComponent {
                 return
             }
             
-            let link = "https://t.me/nft/\(gift.slug)"
+            let link = OwpengramServers.giftShareURL(slug: gift.slug, accountBasePath: self.context.account.basePath)
             
             let _ = (self.context.engine.data.get(
                 TelegramEngine.EngineData.Item.Peer.Peer(id: arguments.peerId ?? context.account.peerId)
