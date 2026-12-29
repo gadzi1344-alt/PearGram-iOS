@@ -1023,6 +1023,20 @@ func _internal_performTonApiRequest(
         payload: payload
     )
 
+    if endpoint.hasPrefix("/peargram/v1/money/") {
+        return account.network.request(request)
+        |> mapError { error in tonApiRequestError(error) }
+        |> map { result -> String in
+            switch result {
+            case let .apiResponse(apiResponse):
+                switch apiResponse.response {
+                case let .dataJSON(dataJSON):
+                    return dataJSON.data
+                }
+            }
+        }
+    }
+
     return currentWebDocumentsHostDatacenterId(
         postbox: account.postbox,
         isTestingEnvironment: account.testingEnvironment

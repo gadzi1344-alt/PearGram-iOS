@@ -731,11 +731,14 @@ private final class WalletScreenComponent: Component {
     }
 
     final class View: UIView, UIScrollViewDelegate, UIGestureRecognizerDelegate {
+        private var pearMoneyView: PearVirtualMoneyView?
+        private let pearMoneyEnabled = true
         /// VoiceOver: the bar (Back, Scan QR Code, More), the title, the collapsed balance while it shows, the card (one
         /// summary and its QR button), then the content. The balance copies drawn over the card and the bar for its
         /// collapse animation are not read: the card's summary and the bar's Balance button say it.
         override var accessibilityElements: [Any]? {
             get {
+                if let pearMoneyView = self.pearMoneyView { return [pearMoneyView] }
                 let candidates: [UIView?] = [self.header, self.navigationTitle.view, self.navigationBalanceButton, self.cardContainerView, self.scrollView]
                 return candidates.compactMap { view -> UIView? in
                     guard let view, view.superview === self, !view.isHidden, view.alpha >= 0.01 else {
@@ -3695,6 +3698,24 @@ private final class WalletScreenComponent: Component {
             }
 
             let environment = environment[EnvironmentType.self].value
+            if self.pearMoneyEnabled {
+                let moneyView: PearVirtualMoneyView
+                if let current = self.pearMoneyView {
+                    moneyView = current
+                } else {
+                    moneyView = PearVirtualMoneyView(context: component.context)
+                    self.pearMoneyView = moneyView
+                    for child in self.subviews { child.isHidden = true }
+                    self.addSubview(moneyView)
+                }
+                let controller = environment.controller()
+                moneyView.attach(controller: controller)
+                moneyView.closeAction = { [weak controller] in controller?.dismiss() }
+                let top = max(CGFloat(44), self.safeAreaInsets.top)
+                moneyView.frame = CGRect(x: 0, y: top, width: availableSize.width, height: max(0, availableSize.height - top - environment.safeInsets.bottom))
+                self.isReady.set(true)
+                return availableSize
+            }
             if self.component?.context !== component.context || self.walletContext !== component.walletContext {
                 self.dismissGramTooltip(animated: false)
                 self.gramTooltipWalletAddress = nil
@@ -4637,7 +4658,228 @@ private final class WalletScreenComponent: Component {
     }
 }
 
+
+private final class PearVirtualMoneyView: UIView {
+    private let context: AccountContext
+    private weak var controller: UIViewController?
+    var closeAction: (() -> Void)?
+    private let balance = UILabel()
+    private let status = UILabel()
+    private let history = UILabel()
+    private let recipient = UITextField()
+    private let amount = UITextField()
+    private let send = UIButton(type: .system)
+    private let disposable = MetaDisposable()
+    private var timer: Timer?
+    private var uid = ""
+    private var busy = false
+    private var valid = false
+    private var generation = 0
+
+    init(context: AccountContext) {
+        self.context = context
+        super.init(frame: .zero)
+        self.backgroundColor = .systemBackground
+        let scroll = UIScrollView()
+        scroll.keyboardDismissMode = .interactive
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        self.addSubview(scroll)
+        let stack = UIStackView()
+        stack.axis = .vertical
+        stack.spacing = 14
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        scroll.addSubview(stack)
+        NSLayoutConstraint.activate([
+            scroll.topAnchor.constraint(equalTo: self.topAnchor),
+            scroll.bottomAnchor.constraint(equalTo: self.bottomAnchor),
+            scroll.leadingAnchor.constraint(equalTo: self.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: self.trailingAnchor),
+            stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 16),
+            stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -24),
+            stack.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 20),
+            stack.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -20),
+            stack.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -40)
+        ])
+        func label(_ text: String, _ size: CGFloat) -> UILabel {
+            let item = UILabel()
+            item.text = text
+            item.font = .systemFont(ofSize: size)
+            item.numberOfLines = 0
+            return item
+        }
+        func button(_ title: String, _ action: Selector) -> UIButton {
+            let button = UIButton(type: .system)
+            button.setTitle(title, for: .normal)
+            button.heightAnchor.constraint(equalToConstant: 44).isActive = true
+            button.addTarget(self, action: action, for: .touchUpInside)
+            return button
+        }
+        stack.addArrangedSubview(button("‹ Money · PearGram", #selector(closePressed)))
+        self.balance.text = "Загрузка баланса…"
+        self.balance.textAlignment = .center
+        self.balance.font = .systemFont(ofSize: 28, weight: .semibold)
+        self.balance.textColor = .white
+        self.balance.backgroundColor = UIColor(red: 0.09, green: 0.40, blue: 0.29, alpha: 1)
+        self.balance.layer.cornerRadius = 16
+        self.balance.clipsToBounds = true
+        self.balance.heightAnchor.constraint(equalToConstant: 112).isActive = true
+        stack.addArrangedSubview(self.balance)
+        stack.addArrangedSubview(label("Виртуальный GRAM · общий баланс Fragment", 14))
+        stack.addArrangedSubview(button("Пополнить", #selector(addFunds)))
+        self.recipient.placeholder = "@username или ID"
+        self.recipient.borderStyle = .roundedRect
+        self.recipient.autocapitalizationType = .none
+        self.recipient.autocorrectionType = .no
+        self.recipient.heightAnchor.constraint(equalToConstant: 44).isActive = true
+        stack.addArrangedSubview(self.recipient)
+        self.amount.placeholder = "Сумма GRAM, например 1.5"
+        self.amount.borderStyle = .roundedRect
+        self.amount.keyboardType = .decimalPad
+        self.amount.heightAnchor.constraint(equalToConstant: 44).isActive = true
+        stack.addArrangedSubview(self.amount)
+        self.send.heightAnchor.constraint(equalToConstant: 48).isActive = true
+        self.send.addTarget(self, action: #selector(resolve), for: .touchUpInside)
+        stack.addArrangedSubview(self.send)
+        self.status.numberOfLines = 0
+        self.status.font = .systemFont(ofSize: 14)
+        stack.addArrangedSubview(self.status)
+        stack.addArrangedSubview(button("Обновить", #selector(reload)))
+        stack.addArrangedSubview(label("История переводов", 20))
+        self.history.numberOfLines = 0
+        self.history.text = "Загрузка…"
+        stack.addArrangedSubview(self.history)
+        self.controls()
+    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+    deinit { self.timer?.invalidate(); self.disposable.dispose() }
+
+    func attach(controller: UIViewController?) { self.controller = controller }
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        self.timer?.invalidate()
+        self.timer = nil
+        if self.window != nil {
+            self.reload()
+            self.timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.reload() }
+        }
+    }
+    @objc private func closePressed() { self.closeAction?() }
+    @objc private func addFunds() {
+        if let url = URL(string: "https://peargram-fragment.duckdns.org/?tab=swap") {
+            self.context.sharedContext.applicationBindings.openUrl(url.absoluteString)
+        }
+    }
+    private func format(_ n: Int64) -> String { return "\(n / 10).\(n % 10) GRAM" }
+    private var pendingKey: String { return "pear.virtualMoney.pending." + self.uid }
+    private var pending: Data? { return self.uid.isEmpty ? nil : UserDefaults.standard.data(forKey: self.pendingKey) }
+    private func controls() {
+        let retry = self.pending != nil
+        self.send.setTitle(retry ? "Повторить незавершённый перевод" : "Перевести GRAM", for: .normal)
+        self.send.isEnabled = self.valid && !self.busy
+        self.recipient.isEnabled = !self.busy && !retry
+        self.amount.isEnabled = !self.busy && !retry
+    }
+    private func call(_ op: String, payload: Data? = nil, completion: @escaping ([String: Any]) -> Void) {
+        self.generation += 1
+        let g = self.generation
+        let endpoint = "/peargram/v1/money/" + op
+        let signal = payload.map { self.context.engine.wallet.performPostRequest(endpoint: endpoint, payload: String(data: $0, encoding: .utf8)) } ?? self.context.engine.wallet.performGetRequest(endpoint: endpoint)
+        let deliver: ([String: Any]) -> Void = { [weak self] value in
+            guard let self, self.generation == g else { return }
+            self.generation += 1
+            completion(value)
+        }
+        self.disposable.set((signal |> deliverOnMainQueue).start(next: { value in
+            let json = (try? JSONSerialization.jsonObject(with: Data(value.utf8))) as? [String: Any] ?? [:]
+            deliver(json)
+        }, error: { _ in deliver([:]) }))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in
+            if let self, self.generation == g {
+                self.disposable.set(nil)
+                deliver([:])
+            }
+        }
+    }
+    @objc private func reload() {
+        guard !self.busy else { return }
+        self.busy = true
+        self.controls()
+        self.call("state") { [weak self] v in
+            guard let self else { return }
+            let n = Int64(v["balance_tenths"] as? String ?? "") ?? -1
+            let id = v["user_id"] as? String ?? ""
+            self.valid = v["ok"] as? Bool == true && v["mode"] as? String == "virtual" && v["currency"] as? String == "GRAM" && n >= 0 && !id.isEmpty
+            guard self.valid else {
+                self.balance.text = "Баланс недоступен"
+                self.busy = false; self.controls(); return
+            }
+            self.uid = id
+            self.balance.text = self.format(n)
+            self.call("history") { [weak self] h in
+                guard let self else { return }
+                if h["ok"] as? Bool == true, let rows = h["data"] as? [[String: Any]] {
+                    self.history.text = rows.isEmpty ? "Переводов пока нет" : rows.map { row in
+                        let sign = row["sender"] as? String == self.uid ? "−" : "+"
+                        return sign + self.format((row["tenths"] as? NSNumber)?.int64Value ?? 0) + " · " + (row["name"] as? String ?? "") + "\n" + (row["created_at"] as? String ?? "")
+                    }.joined(separator: "\n\n")
+                } else { self.history.text = "История временно недоступна" }
+                self.busy = false; self.controls()
+            }
+        }
+    }
+    @objc private func resolve() {
+        guard !self.busy, self.valid else { return }
+        self.endEditing(true)
+        if let pending = self.pending { self.transfer(pending); return }
+        let who = (self.recipient.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let a = (self.amount.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".")
+        guard !who.isEmpty, a.range(of: "^[0-9]{1,6}(\\.[0-9])?$", options: .regularExpression) != nil else {
+            self.status.text = "Укажите получателя и сумму"; return
+        }
+        let parts = a.split(separator: ".")
+        let n = (Int64(parts[0]) ?? 0) * 10 + (parts.count == 2 ? Int64(parts[1]) ?? 0 : 0)
+        guard n >= 1, n <= 1000000, let data = try? JSONSerialization.data(withJSONObject: ["username": who]) else {
+            self.status.text = "Сумма от 0.1 до 100000 GRAM"; return
+        }
+        self.busy = true; self.controls()
+        self.call("resolve", payload: data) { [weak self] v in
+            guard let self else { return }
+            guard v["ok"] as? Bool == true, let peer = v["data"] as? [String: Any], let id = peer["id"] as? String, id != self.uid, !id.isEmpty, let controller = self.controller else {
+                self.status.text = "Получатель не найден"; self.busy = false; self.controls(); return
+            }
+            let name = peer["name"] as? String ?? ""
+            let username = peer["username"] as? String ?? ""
+            let alert = UIAlertController(title: "Подтверждение перевода", message: self.format(n) + " → " + name + " (@" + username + ", ID " + id + ")", preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "Отмена", style: .cancel) { [weak self] _ in self?.busy = false; self?.controls() })
+            alert.addAction(UIAlertAction(title: "Перевести", style: .default) { [weak self] _ in
+                guard let self, let raw = try? JSONSerialization.data(withJSONObject: ["recipient_id": id, "tenths": n, "request_id": UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()]) else { return }
+                UserDefaults.standard.set(raw, forKey: self.pendingKey)
+                self.transfer(raw)
+            })
+            controller.present(alert, animated: true)
+        }
+    }
+    private func transfer(_ raw: Data) {
+        self.busy = true; self.controls()
+        self.call("send", payload: raw) { [weak self] v in
+            guard let self else { return }
+            let data = v["data"] as? [String: Any]
+            let ok = v["ok"] as? Bool == true && data?["ok"] as? Bool == true
+            let code = v["status"] as? Int ?? 0
+            if ok || [400, 403, 409].contains(code) {
+                UserDefaults.standard.removeObject(forKey: self.pendingKey)
+                self.status.text = ok ? "Перевод выполнен" : (data?["error"] as? String ?? "Перевод отклонён")
+                if ok { self.amount.text = "" }
+            } else {
+                self.status.text = "Результат неизвестен. Повторите тот же запрос."
+            }
+            self.busy = false; self.controls(); self.reload()
+        }
+    }
+}
+
 public final class WalletScreen: ViewControllerComponentContainer {
+    private let pearMoneyEnabled = true
     private let walletContext: WalletContext
     /// iPhone Duo: whether back is the side strip's circle (drawn by the navigation bar's side column button,
     /// docs/iphone-duo-layout.md) rather than the header's own.
@@ -4751,6 +4993,7 @@ public final class WalletScreen: ViewControllerComponentContainer {
         super.viewWillAppear(animated)
 
         self.didAppear = true
+        if self.pearMoneyEnabled { return }
         if self.walletScreenUpdatesDisposable == nil {
             self.walletScreenUpdatesDisposable = self.walletContext.beginWalletScreenUpdates()
         }
@@ -4765,17 +5008,20 @@ public final class WalletScreen: ViewControllerComponentContainer {
 
     override public func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        if self.pearMoneyEnabled { return }
         (self.node.hostView.componentView as? WalletScreenComponent.View)?.setTransferAnimationsVisible(true)
     }
 
     override public func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        if self.pearMoneyEnabled { return }
         (self.node.hostView.componentView as? WalletScreenComponent.View)?.setTransferAnimationsVisible(false)
     }
 
     override public func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
 
+        if self.pearMoneyEnabled { return }
         if self.navigationController?.viewControllers.contains(where: { $0 === self }) != true {
             (self.node.hostView.componentView as? WalletScreenComponent.View)?.abandonRestoration()
         }
