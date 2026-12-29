@@ -422,6 +422,7 @@ struct InternalStarsStatus {
     let nextSubscriptionsOffset: String?
     let transactions: [StarsContext.State.Transaction]
     let nextTransactionsOffset: String?
+    var historyIncluded: Bool = false
 }
 
 private enum RequestStarsStateError {
@@ -429,12 +430,14 @@ private enum RequestStarsStateError {
 }
 
 private func _internal_requestStarsState(account: Account, peerId: EnginePeer.Id, ton: Bool, mode: StarsTransactionsContext.Mode, subscriptionId: String?, offset: String?, limit: Int32) -> Signal<InternalStarsStatus, RequestStarsStateError> {
+    let pearServer = OwpengramServers.server(accountBasePath: account.basePath)
+    let preserveMissingPeer = pearServer?.host == "64.188.64.77" && pearServer?.port == 2398
     return account.postbox.transaction { transaction -> Peer? in
         return transaction.getPeer(peerId)
-    } 
+    }
     |> castError(RequestStarsStateError.self)
     |> mapToSignal { peer -> Signal<InternalStarsStatus, RequestStarsStateError> in
-        guard let peer, let inputPeer = apiInputPeer(peer) else {
+        guard let peer, let inputPeer = apiInputPeerOrSelf(peer, accountPeerId: account.peerId) else {
             return .fail(.generic)
         }
                 
@@ -478,7 +481,7 @@ private func _internal_requestStarsState(account: Account, peerId: EnginePeer.Id
                     var parsedTransactions: [StarsContext.State.Transaction] = []
                     if let transactions {
                         for entry in transactions {
-                            if let parsedTransaction = StarsContext.State.Transaction(apiTransaction: entry, peerId: peerId != account.peerId ? peerId : nil, transaction: transaction) {
+                            if let parsedTransaction = StarsContext.State.Transaction(apiTransaction: entry, peerId: peerId != account.peerId ? peerId : nil, transaction: transaction, preserveMissingPeer: preserveMissingPeer) {
                                 parsedTransactions.append(parsedTransaction)
                             }
                         }
@@ -489,7 +492,8 @@ private func _internal_requestStarsState(account: Account, peerId: EnginePeer.Id
                         subscriptions: [],
                         nextSubscriptionsOffset: nil,
                         transactions: parsedTransactions,
-                        nextTransactionsOffset: nextTransactionsOffset
+                        nextTransactionsOffset: nextTransactionsOffset,
+                        historyIncluded: transactions != nil
                     )
                 }
             }
@@ -611,7 +615,9 @@ private final class StarsContextImpl {
             guard let self else {
                 return
             }
-            self.updateState(StarsContext.State(flags: [], balance: status.balance, subscriptions: status.subscriptions, canLoadMoreSubscriptions: status.nextSubscriptionsOffset != nil, transactions: status.transactions, canLoadMoreTransactions: status.nextTransactionsOffset != nil, isLoading: false))
+            let history = status.historyIncluded ? status.transactions : (self._state?.transactions ?? [])
+            let canLoadMore = status.historyIncluded ? status.nextTransactionsOffset != nil : (self._state?.canLoadMoreTransactions ?? false)
+            self.updateState(StarsContext.State(flags: [], balance: status.balance, subscriptions: status.subscriptions, canLoadMoreSubscriptions: status.nextSubscriptionsOffset != nil, transactions: history, canLoadMoreTransactions: canLoadMore, isLoading: false))
         }, error: { [weak self] _ in
             guard let self else {
                 return
@@ -663,7 +669,7 @@ private final class StarsContextImpl {
 }
 
 private extension StarsContext.State.Transaction {
-    init?(apiTransaction: Api.StarsTransaction, peerId: EnginePeer.Id?, transaction: Transaction) {
+    init?(apiTransaction: Api.StarsTransaction, peerId: EnginePeer.Id?, transaction: Transaction, preserveMissingPeer: Bool = false) {
         switch apiTransaction {
         case let .starsTransaction(starsTransactionData):
             let (apiFlags, id, stars, date, transactionPeer, title, description, photo, transactionDate, transactionUrl, _, messageId, extendedMedia, subscriptionPeriod, giveawayPostId, starGift, floodskipNumber, starrefCommissionPermille, starrefPeer, starrefAmount, paidMessageCount, premiumGiftMonths, adsProceedsFromDate, adsProceedsToDate) = (starsTransactionData.flags, starsTransactionData.id, starsTransactionData.amount, starsTransactionData.date, starsTransactionData.peer, starsTransactionData.title, starsTransactionData.description, starsTransactionData.photo, starsTransactionData.transactionDate, starsTransactionData.transactionUrl, starsTransactionData.botPayload, starsTransactionData.msgId, starsTransactionData.extendedMedia, starsTransactionData.subscriptionPeriod, starsTransactionData.giveawayPostId, starsTransactionData.stargift, starsTransactionData.floodskipNumber, starsTransactionData.starrefCommissionPermille, starsTransactionData.starrefPeer, starsTransactionData.starrefAmount, starsTransactionData.paidMessages, starsTransactionData.premiumGiftMonths, starsTransactionData.adsProceedsFromDate, starsTransactionData.adsProceedsToDate)
@@ -688,19 +694,20 @@ private extension StarsContext.State.Transaction {
                 parsedPeer = .unsupported
             case let .starsTransactionPeer(starsTransactionPeerData):
                 let apiPeer = starsTransactionPeerData.peer
-                guard let peer = transaction.getPeer(apiPeer.peerId) else {
-                    return nil
-                }
-                parsedPeer = .peer(EnginePeer(peer))
-                if let messageId {
-                    if let peerId {
-                        paidMessageId = MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: messageId)
-                    } else {
-                        paidMessageId = MessageId(peerId: peer.id, namespace: Namespaces.Message.Cloud, id: messageId)
+                if let peer = transaction.getPeer(apiPeer.peerId) {
+                    parsedPeer = .peer(EnginePeer(peer))
+                    if let messageId {
+                        paidMessageId = MessageId(peerId: peerId ?? peer.id, namespace: Namespaces.Message.Cloud, id: messageId)
                     }
-                }
-                if let giveawayPostId {
-                    giveawayMessageId = MessageId(peerId: peer.id, namespace: Namespaces.Message.Cloud, id: giveawayPostId)
+                    if let giveawayPostId {
+                        giveawayMessageId = MessageId(peerId: peer.id, namespace: Namespaces.Message.Cloud, id: giveawayPostId)
+                    }
+                } else if preserveMissingPeer {
+                    // Keep the real ledger amount, date and ID even if the server
+                    // omitted this peer. Do not invent a peer or a transaction.
+                    parsedPeer = .unsupported
+                } else {
+                    return nil
                 }
             }
             

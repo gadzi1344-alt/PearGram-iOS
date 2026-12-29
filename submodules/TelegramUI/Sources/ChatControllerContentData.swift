@@ -617,7 +617,13 @@ extension ChatControllerImpl {
                             }
                             
                             // A suspicious peer's emoji status is not shown, as their links are not.
-                            let hidePeerStatus = (peerView.cachedData as? CachedUserData)?.isSuspiciousPeer ?? false
+                            var hidePeerStatus = (peerView.cachedData as? CachedUserData)?.isSuspiciousPeer ?? false
+                            if hidePeerStatus, !peer.isScam, !peer.isFake,
+                               let status = peer.emojiStatus, case .starGift = status.content,
+                               let server = OwpengramServers.server(accountBasePath: context.account.basePath),
+                               server.host == "64.188.64.77", server.port == 2398 {
+                                hidePeerStatus = false
+                            }
                             strongSelf.state.chatTitleContent = .peer(peerView: ChatTitleContent.PeerData(peerView: peerView), customTitle: nil, customSubtitle: customSubtitle, onlineMemberCount: onlineMemberCount, isScheduledMessages: isScheduledMessages, isMuted: nil, customMessageCount: nil, hidePeerStatus: hidePeerStatus, isEnabled: hasPeerInfo)
                             
                             let imageOverride: AvatarNodeImageOverride?

@@ -1078,13 +1078,17 @@ final class StarsTransactionsScreenComponent: Component {
             
             let initialTransactions = self.starsState?.transactions ?? []
             var panelItems: [StarsTransactionsPanelContainerComponent.Item] = []
-            if !initialTransactions.isEmpty {
+            // PearGram getStarsStatus can contain only the balance. History has its own RPC.
+            let pearServer = OwpengramServers.server(accountBasePath: component.context.account.basePath)
+            let isPearGram = pearServer?.host == "64.188.64.77" && pearServer?.port == 2398
+            if !initialTransactions.isEmpty || isPearGram {
                 let allTransactionsContext: StarsTransactionsContext
                 if let current = self.allTransactionsContext {
                     allTransactionsContext = current
                 } else {
                     allTransactionsContext = component.context.engine.payments.peerStarsTransactionsContext(subject: .starsContext(component.starsContext), mode: .all)
                     self.allTransactionsContext = allTransactionsContext
+                    allTransactionsContext.loadMore()
                 }
                 
                 let incomingTransactionsContext: StarsTransactionsContext

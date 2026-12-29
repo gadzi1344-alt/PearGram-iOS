@@ -628,8 +628,16 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         // A suspicious peer's emoji status is not shown, as in their chat's title: neither the icon nor
         // the cover and colours a collectible status brings.
         var peer = peer
-        if case let .user(user) = peer, user.emojiStatus != nil, (cachedData as? CachedUserData)?.isSuspiciousPeer == true {
-            peer = .user(user.withUpdatedEmojiStatus(nil))
+        if case let .user(user) = peer, let status = user.emojiStatus, (cachedData as? CachedUserData)?.isSuspiciousPeer == true {
+            var showPearGift = false
+            if case .starGift = status.content, !user.flags.contains(.isScam), !user.flags.contains(.isFake),
+               let server = OwpengramServers.server(accountBasePath: self.context.account.basePath),
+               server.host == "64.188.64.77", server.port == 2398 {
+                showPearGift = true
+            }
+            if !showPearGift {
+                peer = .user(user.withUpdatedEmojiStatus(nil))
+            }
         }
         
         self.state = state

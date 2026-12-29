@@ -1,7 +1,7 @@
 name: PearGram iOS Release
 on:
   push:
-    branches: [peargram/ios-release]
+    branches: [peargram/ios-release, peargram/ios-history-nft]
   workflow_dispatch:
     inputs:
       rsa_public_key:
@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: peargram-ios-test
+  group: ${{ github.ref == 'refs/heads/peargram/ios-history-nft' && 'peargram-ios-history-nft' || 'peargram-ios-test' }}
   cancel-in-progress: false
 
 jobs:
