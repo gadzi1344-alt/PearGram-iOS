@@ -1,7 +1,7 @@
 name: PearGram iOS Release
 on:
   push:
-    branches: [peargram/ios-release, peargram/ios-history-nft]
+    branches: [peargram/ios-release, peargram/ios-history-nft, peargram/ios-polish-pg12]
   workflow_dispatch:
     inputs:
       rsa_public_key:
@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.ref == 'refs/heads/peargram/ios-history-nft' && 'peargram-ios-history-nft' || 'peargram-ios-test' }}
+  group: ${{ github.ref == 'refs/heads/peargram/ios-polish-pg12' && 'peargram-ios-polish-pg12' || github.ref == 'refs/heads/peargram/ios-history-nft' && 'peargram-ios-history-nft' || 'peargram-ios-test' }}
   cancel-in-progress: false
 
 jobs:
@@ -66,6 +66,20 @@ jobs:
           fi
           test -s "$PROBE/probe.air"
           echo "Metal compiler ready"
+
+      - name: Validate patched Swift syntax and branding script
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/peargram_ios_prepare.py
+          xcrun swiftc -frontend -parse 'submodules/TelegramCore/Sources/ApiUtils/TelegramUser.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramCore/Sources/ApiUtils/ApiGroupOrChannel.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/Settings/SettingsActions.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramCore/Sources/Owpengram/OwpengramServers.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramUI/Components/ChatList/ChatListV2Screen/Sources/ChatListV2ScreenStories.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramUI/Sources/TelegramRootController.swift'
+          xcrun swiftc -frontend -parse 'submodules/TelegramUI/Components/Gifts/GiftOptionsScreen/Sources/GiftOptionsScreen.swift'
 
       - name: Configure PearGram and pin its public RSA key
         env:
@@ -215,6 +229,9 @@ jobs:
           ditto "$APP" "$WORK/Payload/Telegram.app"
           APP="$WORK/Payload/Telegram.app"
           /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName PearGram' "$APP/Info.plist" || /usr/libexec/PlistBuddy -c 'Add :CFBundleDisplayName string PearGram' "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleName PearGram' "$APP/Info.plist" || /usr/libexec/PlistBuddy -c 'Add :CFBundleName string PearGram' "$APP/Info.plist"
+          test "$(plutil -extract CFBundleName raw "$APP/Info.plist")" = PearGram
+          test "$(plutil -extract CFBundleDisplayName raw "$APP/Info.plist")" = PearGram
           find "$WORK/Payload" -name embedded.mobileprovision -delete
           find "$WORK/Payload" -type d -name _CodeSignature -prune -exec rm -rf {} +
           OUT="$GITHUB_WORKSPACE/peargram-output/PearGram-iOS-unsigned.ipa"

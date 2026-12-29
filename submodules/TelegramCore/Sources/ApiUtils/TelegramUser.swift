@@ -226,7 +226,7 @@ extension TelegramUser {
                         if (flags & (1 << 12)) != 0 {
                             userFlags.insert(.mutualContact)
                         }
-                        if (flags & (1 << 17)) != 0 {
+                        if (flags & (1 << 17)) != 0 || lhs.flags.contains(.isVerified) {
                             userFlags.insert(.isVerified)
                         }
                         if (flags & (1 << 23)) != 0 {
@@ -328,7 +328,7 @@ extension TelegramUser {
 
                         let linkedCommunityId = linkedCommunityIdValue.flatMap { PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value($0)) } ?? lhs.linkedCommunityId
 
-                        return TelegramUser(id: lhs.id, accessHash: accessHash, firstName: lhs.firstName, lastName: lhs.lastName, username: lhs.username, phone: lhs.phone, photo: telegramPhoto, botInfo: botInfo, restrictionInfo: restrictionInfo, flags: userFlags, emojiStatus: emojiStatus == nil ? lhs.emojiStatus : emojiStatus.flatMap(PeerEmojiStatus.init(apiStatus:)), usernames: lhs.usernames, storiesHidden: lhs.storiesHidden, nameColor: nameColor, backgroundEmojiId: backgroundEmojiId, profileColor: profileColorIndex.flatMap { PeerNameColor(rawValue: $0) }, profileBackgroundEmojiId: profileBackgroundEmojiId, subscriberCount: subscriberCount, verificationIconFileId: lhs.verificationIconFileId, linkedCommunityId: linkedCommunityId)
+                        return TelegramUser(id: lhs.id, accessHash: accessHash, firstName: lhs.firstName, lastName: lhs.lastName, username: lhs.username, phone: lhs.phone, photo: telegramPhoto, botInfo: botInfo, restrictionInfo: restrictionInfo, flags: userFlags, emojiStatus: emojiStatus == nil ? lhs.emojiStatus : emojiStatus.flatMap(PeerEmojiStatus.init(apiStatus:)), usernames: lhs.usernames, storiesHidden: lhs.storiesHidden, nameColor: nameColor, backgroundEmojiId: backgroundEmojiId, profileColor: profileColorIndex.flatMap { PeerNameColor(rawValue: $0) }, profileBackgroundEmojiId: profileBackgroundEmojiId, subscriberCount: subscriberCount, verificationIconFileId: userData.botVerificationIcon ?? lhs.verificationIconFileId, linkedCommunityId: linkedCommunityId)
                     } else {
                         return TelegramUser(user: rhs)
                     }
@@ -346,7 +346,7 @@ extension TelegramUser {
             return rhs
         } else {
             var userFlags: UserInfoFlags = []
-            if rhs.flags.contains(.isVerified) {
+            if rhs.flags.contains(.isVerified) || lhs.flags.contains(.isVerified) {
                 userFlags.insert(.isVerified)
             }
             if rhs.flags.contains(.isSupport) {
@@ -367,7 +367,7 @@ extension TelegramUser {
                 botInfo = BotUserInfo(flags: rhsBotInfo.flags.union(lhsBotInfo.flags.intersection(botFlagsKeptOnMinUpdate)), inlinePlaceholder: rhsBotInfo.inlinePlaceholder)
             }
             
-            let emojiStatus = rhs.emojiStatus
+            let emojiStatus = rhs.emojiStatus ?? lhs.emojiStatus
             
             let restrictionInfo: PeerAccessRestrictionInfo? = rhs.restrictionInfo
             
@@ -394,7 +394,7 @@ extension TelegramUser {
 
             let linkedCommunityId = rhs.linkedCommunityId ?? lhs.linkedCommunityId
 
-            return TelegramUser(id: lhs.id, accessHash: accessHash, firstName: lhs.firstName, lastName: lhs.lastName, username: lhs.username, phone: lhs.phone, photo: photo, botInfo: botInfo, restrictionInfo: restrictionInfo, flags: userFlags, emojiStatus: emojiStatus, usernames: lhs.usernames, storiesHidden: storiesHidden, nameColor: rhs.nameColor, backgroundEmojiId: rhs.backgroundEmojiId, profileColor: rhs.profileColor, profileBackgroundEmojiId: rhs.profileBackgroundEmojiId, subscriberCount: rhs.subscriberCount, verificationIconFileId: rhs.verificationIconFileId, linkedCommunityId: linkedCommunityId)
+            return TelegramUser(id: lhs.id, accessHash: accessHash, firstName: lhs.firstName, lastName: lhs.lastName, username: lhs.username, phone: lhs.phone, photo: photo, botInfo: botInfo, restrictionInfo: restrictionInfo, flags: userFlags, emojiStatus: emojiStatus, usernames: lhs.usernames, storiesHidden: storiesHidden, nameColor: rhs.nameColor, backgroundEmojiId: rhs.backgroundEmojiId, profileColor: rhs.profileColor, profileBackgroundEmojiId: rhs.profileBackgroundEmojiId, subscriberCount: rhs.subscriberCount, verificationIconFileId: rhs.verificationIconFileId ?? lhs.verificationIconFileId, linkedCommunityId: linkedCommunityId)
         }
     }
 }

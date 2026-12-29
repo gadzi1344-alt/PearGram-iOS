@@ -666,7 +666,8 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
             }
         )
         cameraController.transitionedIn = transitionedIn
-        controller.push(cameraController)
+        // The root owns the navigation stack. A nested tab can have no navigation controller.
+        self.pushViewController(cameraController, animated: false)
         presentImpl = { [weak cameraController] c in
             if let navigationController = cameraController?.navigationController as? NavigationController {
                 var controllers = navigationController.viewControllers

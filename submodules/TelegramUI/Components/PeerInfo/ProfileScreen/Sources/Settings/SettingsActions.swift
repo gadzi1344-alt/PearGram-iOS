@@ -234,6 +234,10 @@ extension SettingsScreen {
         case .watch:
             self.trimPush(watchSettingsController(context: context))
         case .support:
+            if let server = OwpengramServers.server(accountBasePath: context.account.basePath), server.host == "64.188.64.77", server.port == 2398 {
+                context.sharedContext.applicationBindings.openUrl("https://pear-me.duckdns.org/")
+                return
+            }
             let presentationData = self.presentationData
             let supportPeer = Promise<EnginePeer.Id?>()
             supportPeer.set(context.engine.peers.supportPeerId())
@@ -251,8 +255,16 @@ extension SettingsScreen {
                     }))
                 })]), in: .window(.root))
         case .faq:
+            if let server = OwpengramServers.server(accountBasePath: context.account.basePath), server.host == "64.188.64.77", server.port == 2398 {
+                context.sharedContext.applicationBindings.openUrl("https://pear-me.duckdns.org/")
+                return
+            }
             self.openFaq()
         case .tips:
+            if let server = OwpengramServers.server(accountBasePath: context.account.basePath), server.host == "64.188.64.77", server.port == 2398 {
+                context.sharedContext.applicationBindings.openUrl("https://pear-me.duckdns.org/")
+                return
+            }
             self.openTips()
         case .phoneNumber:
             guard !self.presentAccountFrozenInfoIfNeeded() else {

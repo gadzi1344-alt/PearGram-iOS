@@ -656,7 +656,7 @@ extension ChatListV2Screen {
                     )
                 }
             } else {
-                if let rightButtonView = componentView.rightButtonViews["story"] {
+                if let rightButtonView = componentView.rightButtonViews["story"] ?? sourceView {
                     cameraTransitionIn = StoryCameraTransitionIn(
                         sourceView: rightButtonView,
                         sourceRect: rightButtonView.bounds,
@@ -667,7 +667,7 @@ extension ChatListV2Screen {
             }
         }
 
-        if let rootController = self.context.sharedContext.mainWindow?.viewController as? TelegramRootControllerInterface {
+        if let rootController = (self.navigationController as? TelegramRootControllerInterface) ?? (self.context.sharedContext.mainWindow?.viewController as? TelegramRootControllerInterface) {
             let coordinator = rootController.openStoryCamera(mode: .photo, customTarget: nil, resumeLiveStream: hasLiveStream, transitionIn: cameraTransitionIn, transitionedIn: {}, transitionOut: self.storyCameraTransitionOut())
             coordinator?.animateIn()
         }
@@ -739,7 +739,7 @@ extension ChatListV2Screen {
     }
 
     func storyCameraPanGestureChanged(transitionFraction: CGFloat) {
-        guard let rootController = self.context.sharedContext.mainWindow?.viewController as? TelegramRootControllerInterface else {
+        guard self.isStoryPostingAvailable, let rootController = (self.navigationController as? TelegramRootControllerInterface) ?? (self.context.sharedContext.mainWindow?.viewController as? TelegramRootControllerInterface) else {
             return
         }
         let coordinator: StoryCameraTransitionInCoordinator?

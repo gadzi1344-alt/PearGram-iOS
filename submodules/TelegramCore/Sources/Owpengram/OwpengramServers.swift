@@ -92,7 +92,7 @@ public struct OwpengramServer: Codable, Equatable {
 public enum OwpengramServers {
     /// OwpenGram release this build belongs to, shown next to the app version
     /// in Settings ("13.5_O11", like Android). Bump on every O-release.
-    public static let release = "O11"
+    public static let release = "PG12"
 
     public static let telegramServerId = "telegram"
     public static let owpengramServerId = "official"
@@ -155,7 +155,7 @@ public enum OwpengramServers {
         guard let data = try? Data(contentsOf: URL(fileURLWithPath: path)) else {
             return nil
         }
-        guard let server = try? JSONDecoder().decode(OwpengramServer.self, from: data) else {
+        guard var server = try? JSONDecoder().decode(OwpengramServer.self, from: data) else {
             return nil
         }
         if server.isTelegram {
@@ -163,6 +163,11 @@ public enum OwpengramServers {
         }
         if server.host.isEmpty || server.port <= 0 {
             return nil
+        }
+        // Refresh only the display name for existing PearGram account records.
+        if server.host == defaultHost && server.port == defaultPort && server.id == owpengramServerId {
+            server.name = "PearGram"
+            server.serverDescription = "PearGram messenger server."
         }
         return server
     }

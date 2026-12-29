@@ -943,6 +943,7 @@ final class GiftOptionsScreenComponent: Component {
                         
                         if waitForTopUp, let starsContext = context.starsContext {
                             let _ = (starsContext.onUpdate
+                            |> take(1)
                             |> deliverOnMainQueue).start(next: {
                                 let _ = (context.engine.payments.transferStarGift(prepaid: gift.transferStars == 0, reference: reference, peerId: peer.id)
                                 |> deliverOnMainQueue).start(error: { error in
@@ -1983,9 +1984,10 @@ final class GiftOptionsScreenComponent: Component {
                     }
                     
                     if let disallowedGifts, disallowedGifts.contains(.unique) {
+                        self.transferStarGifts = []
                     } else {
                         self.transferStarGifts = profileGiftsState.filteredGifts.compactMap { gift in
-                            if case .unique = gift.gift {
+                            if case .unique = gift.gift, gift.reference != nil {
                                 return gift
                             } else {
                                 return nil
