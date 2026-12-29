@@ -276,6 +276,9 @@ public enum OwpengramServers {
         if !server.host.isEmpty {
             result.insert(server.host.lowercased())
         }
+        if server.host == "64.188.64.77" && server.port == 2398 {
+            result.insert("pear-me.duckdns.org")
+        }
         if let meUrlPrefix, let host = URL(string: meUrlPrefix)?.host?.lowercased(), !host.isEmpty {
             result.insert(host)
         }
@@ -286,10 +289,10 @@ public enum OwpengramServers {
     /// (`EngineConfiguration.Links.meUrlPrefix`), so a self-hosted account shares its own server's links;
     /// "https://t.me/" when the config has none yet.
     public static func meUrlBase(meUrlPrefix: String?) -> String {
-        if let prefix = meUrlPrefix?.trimmingCharacters(in: .whitespacesAndNewlines), !prefix.isEmpty, let host = URL(string: prefix)?.host, !host.isEmpty {
+        if let prefix = meUrlPrefix?.trimmingCharacters(in: .whitespacesAndNewlines), !prefix.isEmpty, let host = URL(string: prefix)?.host, !host.isEmpty, !telegramMeHosts.contains(host.lowercased()) {
             return prefix.hasSuffix("/") ? prefix : prefix + "/"
         }
-        return "https://t.me/"
+        return "https://pear-me.duckdns.org/"
     }
 
     /// `owpg://<host>/<rest>`: a link to an object on the server with that link host. Not `owpg://<command>`

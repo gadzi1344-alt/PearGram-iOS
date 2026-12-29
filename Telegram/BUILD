@@ -644,7 +644,7 @@ plist_fragment(
     template =
     """
     <key>CFBundleDisplayName</key>
-    <string>OwpenGram</string>
+    <string>PearGram</string>
     """
 )
 

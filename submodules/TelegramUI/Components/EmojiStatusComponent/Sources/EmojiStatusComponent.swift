@@ -150,6 +150,13 @@ public final class EmojiStatusComponent: Component {
         tag: AnyObject? = nil,
         tintsColors: Bool = false
     ) {
+        var resolvedContent = content
+        if let server = OwpengramServers.server(accountBasePath: context.account.basePath),
+           server.host == "64.188.64.77", server.port == 2398,
+           case let .animation(animationContent, _, _, _, _) = content,
+           let image = PearGramBundledBadge.image(fileId: animationContent.fileId.id) {
+            resolvedContent = .image(image: image, tintColor: nil)
+        }
         self.init(
             postbox: context.account.postbox,
             energyUsageSettings: context.sharedContext.energyUsageSettings,
@@ -158,7 +165,7 @@ public final class EmojiStatusComponent: Component {
             },
             animationCache: animationCache,
             animationRenderer: animationRenderer,
-            content: content,
+            content: resolvedContent,
             particleColor: particleColor,
             size: size,
             roundMask: roundMask,
@@ -860,5 +867,178 @@ public final class StarsEffectLayer: SimpleLayer {
         self.emitterLayer.emitterMode = .surface
         self.emitterLayer.frame = CGRect(origin: .zero, size: size)
         self.emitterLayer.emitterPosition = CGPoint(x: size.width / 2.0, y: size.height / 2.0)
+    }
+}
+
+// PearGram's immutable, bundled verification artwork (original static TGS paths).
+// The server still owns the file ID and can revoke it; this never grants a mark.
+private enum PearGramBundledBadge {
+    private static let artwork: [Int64: UIImage] = {
+        var images: [Int64: UIImage] = [:]
+        for id in [Int64(6931745268123697241), Int64(6931745268123697242), Int64(6931745268123697243)] {
+            if let image = render(id) { images[id] = image }
+        }
+        return images
+    }()
+    static func image(fileId: Int64) -> UIImage? {
+        switch fileId {
+        case 6931745268123697211: return artwork[6931745268123697241]
+        case 6931745268123697212: return artwork[6931745268123697242]
+        default: return artwork[fileId]
+        }
+    }
+    private static func render(_ id: Int64) -> UIImage? {
+        let path = UIBezierPath()
+        let color: UIColor
+        switch id {
+        case 6931745268123697243:
+            color = UIColor(red: 0.0, green: 0.486, blue: 1.0, alpha: 1.0)
+            path.move(to: CGPoint(x: 234.58909, y: 23.27273))
+            path.addCurve(to: CGPoint(x: 277.41091, y: 23.27273), controlPoint1: CGPoint(x: 248.86303, y: 9.30909), controlPoint2: CGPoint(x: 263.13697, y: 9.30909))
+            path.addCurve(to: CGPoint(x: 337.92, y: 83.78182), controlPoint1: CGPoint(x: 277.41091, y: 23.27273), controlPoint2: CGPoint(x: 337.92, y: 83.78182))
+            path.addCurve(to: CGPoint(x: 408.43636, y: 83.78182), controlPoint1: CGPoint(x: 337.92, y: 83.78182), controlPoint2: CGPoint(x: 408.43636, y: 83.78182))
+            path.addCurve(to: CGPoint(x: 428.21818, y: 103.56364), controlPoint1: CGPoint(x: 421.62424, y: 83.78182), controlPoint2: CGPoint(x: 428.21818, y: 90.37576))
+            path.addCurve(to: CGPoint(x: 428.21818, y: 174.08), controlPoint1: CGPoint(x: 428.21818, y: 103.56364), controlPoint2: CGPoint(x: 428.21818, y: 174.08))
+            path.addCurve(to: CGPoint(x: 488.72727, y: 234.58909), controlPoint1: CGPoint(x: 428.21818, y: 174.08), controlPoint2: CGPoint(x: 488.72727, y: 234.58909))
+            path.addCurve(to: CGPoint(x: 488.72727, y: 277.41091), controlPoint1: CGPoint(x: 502.69091, y: 248.86303), controlPoint2: CGPoint(x: 502.69091, y: 263.13697))
+            path.addCurve(to: CGPoint(x: 428.21818, y: 337.92), controlPoint1: CGPoint(x: 488.72727, y: 277.41091), controlPoint2: CGPoint(x: 428.21818, y: 337.92))
+            path.addCurve(to: CGPoint(x: 428.21818, y: 408.43636), controlPoint1: CGPoint(x: 428.21818, y: 337.92), controlPoint2: CGPoint(x: 428.21818, y: 408.43636))
+            path.addCurve(to: CGPoint(x: 408.43636, y: 428.21818), controlPoint1: CGPoint(x: 428.21818, y: 421.62424), controlPoint2: CGPoint(x: 421.62424, y: 428.21818))
+            path.addCurve(to: CGPoint(x: 337.92, y: 428.21818), controlPoint1: CGPoint(x: 408.43636, y: 428.21818), controlPoint2: CGPoint(x: 337.92, y: 428.21818))
+            path.addCurve(to: CGPoint(x: 277.41091, y: 488.72727), controlPoint1: CGPoint(x: 337.92, y: 428.21818), controlPoint2: CGPoint(x: 277.41091, y: 488.72727))
+            path.addCurve(to: CGPoint(x: 234.58909, y: 488.72727), controlPoint1: CGPoint(x: 263.13697, y: 502.69091), controlPoint2: CGPoint(x: 248.86303, y: 502.69091))
+            path.addCurve(to: CGPoint(x: 174.08, y: 428.21818), controlPoint1: CGPoint(x: 234.58909, y: 488.72727), controlPoint2: CGPoint(x: 174.08, y: 428.21818))
+            path.addCurve(to: CGPoint(x: 103.56364, y: 428.21818), controlPoint1: CGPoint(x: 174.08, y: 428.21818), controlPoint2: CGPoint(x: 103.56364, y: 428.21818))
+            path.addCurve(to: CGPoint(x: 83.78182, y: 408.43636), controlPoint1: CGPoint(x: 90.37576, y: 428.21818), controlPoint2: CGPoint(x: 83.78182, y: 421.62424))
+            path.addCurve(to: CGPoint(x: 83.78182, y: 337.92), controlPoint1: CGPoint(x: 83.78182, y: 408.43636), controlPoint2: CGPoint(x: 83.78182, y: 337.92))
+            path.addCurve(to: CGPoint(x: 23.27273, y: 277.41091), controlPoint1: CGPoint(x: 83.78182, y: 337.92), controlPoint2: CGPoint(x: 23.27273, y: 277.41091))
+            path.addCurve(to: CGPoint(x: 23.27273, y: 234.58909), controlPoint1: CGPoint(x: 9.30909, y: 263.13697), controlPoint2: CGPoint(x: 9.30909, y: 248.86303))
+            path.addCurve(to: CGPoint(x: 83.78182, y: 174.08), controlPoint1: CGPoint(x: 23.27273, y: 234.58909), controlPoint2: CGPoint(x: 83.78182, y: 174.08))
+            path.addCurve(to: CGPoint(x: 83.78182, y: 103.56364), controlPoint1: CGPoint(x: 83.78182, y: 174.08), controlPoint2: CGPoint(x: 83.78182, y: 103.56364))
+            path.addCurve(to: CGPoint(x: 103.56364, y: 83.78182), controlPoint1: CGPoint(x: 83.78182, y: 90.37576), controlPoint2: CGPoint(x: 90.37576, y: 83.78182))
+            path.addCurve(to: CGPoint(x: 174.08, y: 83.78182), controlPoint1: CGPoint(x: 103.56364, y: 83.78182), controlPoint2: CGPoint(x: 174.08, y: 83.78182))
+            path.addCurve(to: CGPoint(x: 234.58909, y: 23.27273), controlPoint1: CGPoint(x: 174.08, y: 83.78182), controlPoint2: CGPoint(x: 234.58909, y: 23.27273))
+            path.close()
+            path.move(to: CGPoint(x: 128.46545, y: 277.64364))
+            path.addCurve(to: CGPoint(x: 167.33091, y: 289.74545), controlPoint1: CGPoint(x: 128.46545, y: 277.64364), controlPoint2: CGPoint(x: 167.33091, y: 289.74545))
+            path.addCurve(to: CGPoint(x: 183.62182, y: 288.11636), controlPoint1: CGPoint(x: 173.07152, y: 291.76242), controlPoint2: CGPoint(x: 178.50182, y: 291.21939))
+            path.addCurve(to: CGPoint(x: 290.21091, y: 223.41818), controlPoint1: CGPoint(x: 183.62182, y: 288.11636), controlPoint2: CGPoint(x: 290.21091, y: 223.41818))
+            path.addCurve(to: CGPoint(x: 294.16727, y: 225.28), controlPoint1: CGPoint(x: 296.72727, y: 220.78061), controlPoint2: CGPoint(x: 298.04606, y: 221.40121))
+            path.addCurve(to: CGPoint(x: 223.41818, y: 290.21091), controlPoint1: CGPoint(x: 294.16727, y: 225.28), controlPoint2: CGPoint(x: 223.41818, y: 290.21091))
+            path.addCurve(to: CGPoint(x: 221.09091, y: 300.91636), controlPoint1: CGPoint(x: 218.45333, y: 294.86545), controlPoint2: CGPoint(x: 217.67758, y: 298.43394))
+            path.addCurve(to: CGPoint(x: 305.33818, y: 361.19273), controlPoint1: CGPoint(x: 221.09091, y: 300.91636), controlPoint2: CGPoint(x: 305.33818, y: 361.19273))
+            path.addCurve(to: CGPoint(x: 324.18909, y: 352.58182), controlPoint1: CGPoint(x: 315.88848, y: 368.64), controlPoint2: CGPoint(x: 322.17212, y: 365.7697))
+            path.addCurve(to: CGPoint(x: 347.92727, y: 187.34545), controlPoint1: CGPoint(x: 324.18909, y: 352.58182), controlPoint2: CGPoint(x: 347.92727, y: 187.34545))
+            path.addCurve(to: CGPoint(x: 330.24, y: 174.08), controlPoint1: CGPoint(x: 350.72, y: 171.98545), controlPoint2: CGPoint(x: 344.82424, y: 167.56364))
+            path.addCurve(to: CGPoint(x: 128.46545, y: 264.84364), controlPoint1: CGPoint(x: 330.24, y: 174.08), controlPoint2: CGPoint(x: 128.46545, y: 264.84364))
+            path.addCurve(to: CGPoint(x: 128.46545, y: 277.64364), controlPoint1: CGPoint(x: 120.24242, y: 269.96364), controlPoint2: CGPoint(x: 120.24242, y: 274.2303))
+            path.close()
+        case 6931745268123697212, 6931745268123697242:
+            color = UIColor(red: 0.0, green: 0.48, blue: 1.0, alpha: 1.0)
+            path.move(to: CGPoint(x: 231.09818, y: 28.39273))
+            path.addCurve(to: CGPoint(x: 280.90182, y: 28.39273), controlPoint1: CGPoint(x: 247.69939, y: 12.87758), controlPoint2: CGPoint(x: 264.30061, y: 12.87758))
+            path.addCurve(to: CGPoint(x: 321.39636, y: 68.88727), controlPoint1: CGPoint(x: 280.90182, y: 28.39273), controlPoint2: CGPoint(x: 321.39636, y: 68.88727))
+            path.addCurve(to: CGPoint(x: 343.97091, y: 77.96364), controlPoint1: CGPoint(x: 327.44727, y: 74.93818), controlPoint2: CGPoint(x: 334.97212, y: 77.96364))
+            path.addCurve(to: CGPoint(x: 400.29091, y: 77.96364), controlPoint1: CGPoint(x: 343.97091, y: 77.96364), controlPoint2: CGPoint(x: 400.29091, y: 77.96364))
+            path.addCurve(to: CGPoint(x: 434.03636, y: 111.70909), controlPoint1: CGPoint(x: 422.78788, y: 77.96364), controlPoint2: CGPoint(x: 434.03636, y: 89.21212))
+            path.addCurve(to: CGPoint(x: 434.03636, y: 168.02909), controlPoint1: CGPoint(x: 434.03636, y: 111.70909), controlPoint2: CGPoint(x: 434.03636, y: 168.02909))
+            path.addCurve(to: CGPoint(x: 443.11273, y: 190.60364), controlPoint1: CGPoint(x: 434.03636, y: 177.02788), controlPoint2: CGPoint(x: 437.06182, y: 184.55273))
+            path.addCurve(to: CGPoint(x: 483.60727, y: 231.09818), controlPoint1: CGPoint(x: 443.11273, y: 190.60364), controlPoint2: CGPoint(x: 483.60727, y: 231.09818))
+            path.addCurve(to: CGPoint(x: 483.60727, y: 280.90182), controlPoint1: CGPoint(x: 499.12242, y: 247.69939), controlPoint2: CGPoint(x: 499.12242, y: 264.30061))
+            path.addCurve(to: CGPoint(x: 443.11273, y: 321.39636), controlPoint1: CGPoint(x: 483.60727, y: 280.90182), controlPoint2: CGPoint(x: 443.11273, y: 321.39636))
+            path.addCurve(to: CGPoint(x: 434.03636, y: 343.97091), controlPoint1: CGPoint(x: 437.06182, y: 327.44727), controlPoint2: CGPoint(x: 434.03636, y: 334.97212))
+            path.addCurve(to: CGPoint(x: 434.03636, y: 400.29091), controlPoint1: CGPoint(x: 434.03636, y: 343.97091), controlPoint2: CGPoint(x: 434.03636, y: 400.29091))
+            path.addCurve(to: CGPoint(x: 400.29091, y: 434.03636), controlPoint1: CGPoint(x: 434.03636, y: 422.78788), controlPoint2: CGPoint(x: 422.78788, y: 434.03636))
+            path.addCurve(to: CGPoint(x: 343.97091, y: 434.03636), controlPoint1: CGPoint(x: 400.29091, y: 434.03636), controlPoint2: CGPoint(x: 343.97091, y: 434.03636))
+            path.addCurve(to: CGPoint(x: 321.39636, y: 443.11273), controlPoint1: CGPoint(x: 334.97212, y: 434.03636), controlPoint2: CGPoint(x: 327.44727, y: 437.06182))
+            path.addCurve(to: CGPoint(x: 280.90182, y: 483.60727), controlPoint1: CGPoint(x: 321.39636, y: 443.11273), controlPoint2: CGPoint(x: 280.90182, y: 483.60727))
+            path.addCurve(to: CGPoint(x: 231.09818, y: 483.60727), controlPoint1: CGPoint(x: 264.30061, y: 499.12242), controlPoint2: CGPoint(x: 247.69939, y: 499.12242))
+            path.addCurve(to: CGPoint(x: 190.60364, y: 443.11273), controlPoint1: CGPoint(x: 231.09818, y: 483.60727), controlPoint2: CGPoint(x: 190.60364, y: 443.11273))
+            path.addCurve(to: CGPoint(x: 168.02909, y: 434.03636), controlPoint1: CGPoint(x: 184.55273, y: 437.06182), controlPoint2: CGPoint(x: 177.02788, y: 434.03636))
+            path.addCurve(to: CGPoint(x: 111.70909, y: 434.03636), controlPoint1: CGPoint(x: 168.02909, y: 434.03636), controlPoint2: CGPoint(x: 111.70909, y: 434.03636))
+            path.addCurve(to: CGPoint(x: 77.96364, y: 400.29091), controlPoint1: CGPoint(x: 89.21212, y: 434.03636), controlPoint2: CGPoint(x: 77.96364, y: 422.78788))
+            path.addCurve(to: CGPoint(x: 77.96364, y: 343.97091), controlPoint1: CGPoint(x: 77.96364, y: 400.29091), controlPoint2: CGPoint(x: 77.96364, y: 343.97091))
+            path.addCurve(to: CGPoint(x: 68.88727, y: 321.39636), controlPoint1: CGPoint(x: 77.96364, y: 334.97212), controlPoint2: CGPoint(x: 74.93818, y: 327.44727))
+            path.addCurve(to: CGPoint(x: 28.39273, y: 280.90182), controlPoint1: CGPoint(x: 68.88727, y: 321.39636), controlPoint2: CGPoint(x: 28.39273, y: 280.90182))
+            path.addCurve(to: CGPoint(x: 28.39273, y: 231.09818), controlPoint1: CGPoint(x: 12.87758, y: 264.30061), controlPoint2: CGPoint(x: 12.87758, y: 247.69939))
+            path.addCurve(to: CGPoint(x: 68.88727, y: 190.60364), controlPoint1: CGPoint(x: 28.39273, y: 231.09818), controlPoint2: CGPoint(x: 68.88727, y: 190.60364))
+            path.addCurve(to: CGPoint(x: 77.96364, y: 168.02909), controlPoint1: CGPoint(x: 74.93818, y: 184.55273), controlPoint2: CGPoint(x: 77.96364, y: 177.02788))
+            path.addCurve(to: CGPoint(x: 77.96364, y: 111.70909), controlPoint1: CGPoint(x: 77.96364, y: 168.02909), controlPoint2: CGPoint(x: 77.96364, y: 111.70909))
+            path.addCurve(to: CGPoint(x: 111.70909, y: 77.96364), controlPoint1: CGPoint(x: 77.96364, y: 89.21212), controlPoint2: CGPoint(x: 89.21212, y: 77.96364))
+            path.addCurve(to: CGPoint(x: 168.02909, y: 77.96364), controlPoint1: CGPoint(x: 111.70909, y: 77.96364), controlPoint2: CGPoint(x: 168.02909, y: 77.96364))
+            path.addCurve(to: CGPoint(x: 190.60364, y: 68.88727), controlPoint1: CGPoint(x: 177.02788, y: 77.96364), controlPoint2: CGPoint(x: 184.55273, y: 74.93818))
+            path.addCurve(to: CGPoint(x: 231.09818, y: 28.39273), controlPoint1: CGPoint(x: 190.60364, y: 68.88727), controlPoint2: CGPoint(x: 231.09818, y: 28.39273))
+            path.close()
+            path.move(to: CGPoint(x: 154.76364, y: 241.80364))
+            path.addCurve(to: CGPoint(x: 154.76364, y: 270.19636), controlPoint1: CGPoint(x: 139.24848, y: 251.26788), controlPoint2: CGPoint(x: 139.24848, y: 260.73212))
+            path.addCurve(to: CGPoint(x: 241.80364, y: 357.23636), controlPoint1: CGPoint(x: 214.80727, y: 284.62545), controlPoint2: CGPoint(x: 227.37455, y: 297.19273))
+            path.addCurve(to: CGPoint(x: 270.19636, y: 357.23636), controlPoint1: CGPoint(x: 251.26788, y: 372.75152), controlPoint2: CGPoint(x: 260.73212, y: 372.75152))
+            path.addCurve(to: CGPoint(x: 357.23636, y: 270.19636), controlPoint1: CGPoint(x: 284.62545, y: 297.19273), controlPoint2: CGPoint(x: 297.19273, y: 284.62545))
+            path.addCurve(to: CGPoint(x: 357.23636, y: 241.80364), controlPoint1: CGPoint(x: 372.75152, y: 260.73212), controlPoint2: CGPoint(x: 372.75152, y: 251.26788))
+            path.addCurve(to: CGPoint(x: 270.19636, y: 154.76364), controlPoint1: CGPoint(x: 297.19273, y: 227.37455), controlPoint2: CGPoint(x: 284.62545, y: 214.80727))
+            path.addCurve(to: CGPoint(x: 241.80364, y: 154.76364), controlPoint1: CGPoint(x: 260.73212, y: 139.24848), controlPoint2: CGPoint(x: 251.26788, y: 139.24848))
+            path.addCurve(to: CGPoint(x: 154.76364, y: 241.80364), controlPoint1: CGPoint(x: 227.37455, y: 214.80727), controlPoint2: CGPoint(x: 214.80727, y: 227.37455))
+            path.close()
+        case 6931745268123697211, 6931745268123697241:
+            color = UIColor(red: 0.0, green: 0.48, blue: 1.0, alpha: 1.0)
+            path.move(to: CGPoint(x: 231.09818, y: 28.39273))
+            path.addCurve(to: CGPoint(x: 280.90182, y: 28.39273), controlPoint1: CGPoint(x: 247.69939, y: 12.87758), controlPoint2: CGPoint(x: 264.30061, y: 12.87758))
+            path.addCurve(to: CGPoint(x: 321.39636, y: 68.88727), controlPoint1: CGPoint(x: 280.90182, y: 28.39273), controlPoint2: CGPoint(x: 321.39636, y: 68.88727))
+            path.addCurve(to: CGPoint(x: 343.97091, y: 77.96364), controlPoint1: CGPoint(x: 327.44727, y: 74.93818), controlPoint2: CGPoint(x: 334.97212, y: 77.96364))
+            path.addCurve(to: CGPoint(x: 400.29091, y: 77.96364), controlPoint1: CGPoint(x: 343.97091, y: 77.96364), controlPoint2: CGPoint(x: 400.29091, y: 77.96364))
+            path.addCurve(to: CGPoint(x: 434.03636, y: 111.70909), controlPoint1: CGPoint(x: 422.78788, y: 77.96364), controlPoint2: CGPoint(x: 434.03636, y: 89.21212))
+            path.addCurve(to: CGPoint(x: 434.03636, y: 168.02909), controlPoint1: CGPoint(x: 434.03636, y: 111.70909), controlPoint2: CGPoint(x: 434.03636, y: 168.02909))
+            path.addCurve(to: CGPoint(x: 443.11273, y: 190.60364), controlPoint1: CGPoint(x: 434.03636, y: 177.02788), controlPoint2: CGPoint(x: 437.06182, y: 184.55273))
+            path.addCurve(to: CGPoint(x: 483.60727, y: 231.09818), controlPoint1: CGPoint(x: 443.11273, y: 190.60364), controlPoint2: CGPoint(x: 483.60727, y: 231.09818))
+            path.addCurve(to: CGPoint(x: 483.60727, y: 280.90182), controlPoint1: CGPoint(x: 499.12242, y: 247.69939), controlPoint2: CGPoint(x: 499.12242, y: 264.30061))
+            path.addCurve(to: CGPoint(x: 443.11273, y: 321.39636), controlPoint1: CGPoint(x: 483.60727, y: 280.90182), controlPoint2: CGPoint(x: 443.11273, y: 321.39636))
+            path.addCurve(to: CGPoint(x: 434.03636, y: 343.97091), controlPoint1: CGPoint(x: 437.06182, y: 327.44727), controlPoint2: CGPoint(x: 434.03636, y: 334.97212))
+            path.addCurve(to: CGPoint(x: 434.03636, y: 400.29091), controlPoint1: CGPoint(x: 434.03636, y: 343.97091), controlPoint2: CGPoint(x: 434.03636, y: 400.29091))
+            path.addCurve(to: CGPoint(x: 400.29091, y: 434.03636), controlPoint1: CGPoint(x: 434.03636, y: 422.78788), controlPoint2: CGPoint(x: 422.78788, y: 434.03636))
+            path.addCurve(to: CGPoint(x: 343.97091, y: 434.03636), controlPoint1: CGPoint(x: 400.29091, y: 434.03636), controlPoint2: CGPoint(x: 343.97091, y: 434.03636))
+            path.addCurve(to: CGPoint(x: 321.39636, y: 443.11273), controlPoint1: CGPoint(x: 334.97212, y: 434.03636), controlPoint2: CGPoint(x: 327.44727, y: 437.06182))
+            path.addCurve(to: CGPoint(x: 280.90182, y: 483.60727), controlPoint1: CGPoint(x: 321.39636, y: 443.11273), controlPoint2: CGPoint(x: 280.90182, y: 483.60727))
+            path.addCurve(to: CGPoint(x: 231.09818, y: 483.60727), controlPoint1: CGPoint(x: 264.30061, y: 499.12242), controlPoint2: CGPoint(x: 247.69939, y: 499.12242))
+            path.addCurve(to: CGPoint(x: 190.60364, y: 443.11273), controlPoint1: CGPoint(x: 231.09818, y: 483.60727), controlPoint2: CGPoint(x: 190.60364, y: 443.11273))
+            path.addCurve(to: CGPoint(x: 168.02909, y: 434.03636), controlPoint1: CGPoint(x: 184.55273, y: 437.06182), controlPoint2: CGPoint(x: 177.02788, y: 434.03636))
+            path.addCurve(to: CGPoint(x: 111.70909, y: 434.03636), controlPoint1: CGPoint(x: 168.02909, y: 434.03636), controlPoint2: CGPoint(x: 111.70909, y: 434.03636))
+            path.addCurve(to: CGPoint(x: 77.96364, y: 400.29091), controlPoint1: CGPoint(x: 89.21212, y: 434.03636), controlPoint2: CGPoint(x: 77.96364, y: 422.78788))
+            path.addCurve(to: CGPoint(x: 77.96364, y: 343.97091), controlPoint1: CGPoint(x: 77.96364, y: 400.29091), controlPoint2: CGPoint(x: 77.96364, y: 343.97091))
+            path.addCurve(to: CGPoint(x: 68.88727, y: 321.39636), controlPoint1: CGPoint(x: 77.96364, y: 334.97212), controlPoint2: CGPoint(x: 74.93818, y: 327.44727))
+            path.addCurve(to: CGPoint(x: 28.39273, y: 280.90182), controlPoint1: CGPoint(x: 68.88727, y: 321.39636), controlPoint2: CGPoint(x: 28.39273, y: 280.90182))
+            path.addCurve(to: CGPoint(x: 28.39273, y: 231.09818), controlPoint1: CGPoint(x: 12.87758, y: 264.30061), controlPoint2: CGPoint(x: 12.87758, y: 247.69939))
+            path.addCurve(to: CGPoint(x: 68.88727, y: 190.60364), controlPoint1: CGPoint(x: 28.39273, y: 231.09818), controlPoint2: CGPoint(x: 68.88727, y: 190.60364))
+            path.addCurve(to: CGPoint(x: 77.96364, y: 168.02909), controlPoint1: CGPoint(x: 74.93818, y: 184.55273), controlPoint2: CGPoint(x: 77.96364, y: 177.02788))
+            path.addCurve(to: CGPoint(x: 77.96364, y: 111.70909), controlPoint1: CGPoint(x: 77.96364, y: 168.02909), controlPoint2: CGPoint(x: 77.96364, y: 111.70909))
+            path.addCurve(to: CGPoint(x: 111.70909, y: 77.96364), controlPoint1: CGPoint(x: 77.96364, y: 89.21212), controlPoint2: CGPoint(x: 89.21212, y: 77.96364))
+            path.addCurve(to: CGPoint(x: 168.02909, y: 77.96364), controlPoint1: CGPoint(x: 111.70909, y: 77.96364), controlPoint2: CGPoint(x: 168.02909, y: 77.96364))
+            path.addCurve(to: CGPoint(x: 190.60364, y: 68.88727), controlPoint1: CGPoint(x: 177.02788, y: 77.96364), controlPoint2: CGPoint(x: 184.55273, y: 74.93818))
+            path.addCurve(to: CGPoint(x: 231.09818, y: 28.39273), controlPoint1: CGPoint(x: 190.60364, y: 68.88727), controlPoint2: CGPoint(x: 231.09818, y: 28.39273))
+            path.close()
+            path.move(to: CGPoint(x: 186.18182, y: 344.43636))
+            path.addCurve(to: CGPoint(x: 325.81818, y: 344.43636), controlPoint1: CGPoint(x: 186.18182, y: 344.43636), controlPoint2: CGPoint(x: 325.81818, y: 344.43636))
+            path.addCurve(to: CGPoint(x: 339.78182, y: 335.12727), controlPoint1: CGPoint(x: 333.57576, y: 344.43636), controlPoint2: CGPoint(x: 338.2303, y: 341.33333))
+            path.addCurve(to: CGPoint(x: 364.21818, y: 210.61818), controlPoint1: CGPoint(x: 339.78182, y: 335.12727), controlPoint2: CGPoint(x: 364.21818, y: 210.61818))
+            path.addCurve(to: CGPoint(x: 337.45455, y: 196.65455), controlPoint1: CGPoint(x: 368.09697, y: 189.67273), controlPoint2: CGPoint(x: 359.17576, y: 185.01818))
+            path.addCurve(to: CGPoint(x: 295.56364, y: 223.41818), controlPoint1: CGPoint(x: 337.45455, y: 196.65455), controlPoint2: CGPoint(x: 295.56364, y: 223.41818))
+            path.addCurve(to: CGPoint(x: 272.29091, y: 174.54545), controlPoint1: CGPoint(x: 295.56364, y: 223.41818), controlPoint2: CGPoint(x: 272.29091, y: 174.54545))
+            path.addCurve(to: CGPoint(x: 239.70909, y: 174.54545), controlPoint1: CGPoint(x: 261.4303, y: 156.70303), controlPoint2: CGPoint(x: 250.5697, y: 156.70303))
+            path.addCurve(to: CGPoint(x: 216.43636, y: 223.41818), controlPoint1: CGPoint(x: 239.70909, y: 174.54545), controlPoint2: CGPoint(x: 216.43636, y: 223.41818))
+            path.addCurve(to: CGPoint(x: 174.54545, y: 196.65455), controlPoint1: CGPoint(x: 216.43636, y: 223.41818), controlPoint2: CGPoint(x: 174.54545, y: 196.65455))
+            path.addCurve(to: CGPoint(x: 147.78182, y: 210.61818), controlPoint1: CGPoint(x: 152.82424, y: 185.01818), controlPoint2: CGPoint(x: 143.90303, y: 189.67273))
+            path.addCurve(to: CGPoint(x: 172.21818, y: 335.12727), controlPoint1: CGPoint(x: 147.78182, y: 210.61818), controlPoint2: CGPoint(x: 172.21818, y: 335.12727))
+            path.addCurve(to: CGPoint(x: 186.18182, y: 344.43636), controlPoint1: CGPoint(x: 173.7697, y: 341.33333), controlPoint2: CGPoint(x: 178.42424, y: 344.43636))
+            path.close()
+        default: return nil
+        }
+        path.usesEvenOddFillRule = true
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1.0
+        format.opaque = false
+        return UIGraphicsImageRenderer(size: CGSize(width: 128.0, height: 128.0), format: format).image { context in
+            context.cgContext.scaleBy(x: 0.25, y: 0.25)
+            color.setFill()
+            path.fill()
+        }
     }
 }

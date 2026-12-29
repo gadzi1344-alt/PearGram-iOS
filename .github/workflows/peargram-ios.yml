@@ -1,10 +1,12 @@
-name: PearGram iOS Test
+name: PearGram iOS Release
 on:
+  push:
+    branches: [peargram/ios-release]
   workflow_dispatch:
     inputs:
       rsa_public_key:
         description: "PearGram RSA public key (base64 body, one line, from local server-info)"
-        required: true
+        required: false
         type: string
 
 permissions:
@@ -78,7 +80,7 @@ jobs:
           host = os.environ["PEAR_HOST"]
           port = int(os.environ["PEAR_PORT"])
           dc = int(os.environ["PEAR_DC"])
-          body = "".join(os.environ["PEAR_RSA"].split())
+          body = "".join(os.environ["PEAR_RSA"].split()) or "MIIBCgKCAQEA+QiTE7j4za8FtcfrXMKM9UtVZbP2ieGrv6twcNEufR5L8J2DTEdInw+H0MjjYmrKX+yjtAkK1O87iZRopAf4c+E4qUrjeyAwvgMw6LXx2KcuTbktKttcYLKfev0jUuBYcbc19M6uVt8TxfRa0BmvLcMYUbma7h/ZSsksjutch60R4ah8y+u19j43jJvDtr+AUal859hRpxwBNthfPPQUTc7m81xLeeVl52urspqd9WfUAokG506PrSJwMlMkIydc3GCyeMGP7DsQgUdXbhDcECxe5g1vaYCI8LjTDRbGZat0/lZxdKxtLFkWeUxOXsjE++qcgadT2WpFU90AhxPcGQIDAQAB"
           der = base64.b64decode(body, validate=True)
           if not 200 <= len(der) <= 1024:
               raise SystemExit("Unexpected RSA public-key size")
@@ -113,6 +115,10 @@ jobs:
           mkdir -p peargram-output
           git diff -- submodules/TelegramCore/Sources/Owpengram/OwpengramServers.swift > peargram-output/PearGram-server.patch
           git rev-parse HEAD > peargram-output/source-commit.txt
+
+      - name: Apply PearGram artwork and strings
+        shell: bash
+        run: python3 tools/peargram_ios_prepare.py
 
       - name: Create placeholder provisioning profile (unsigned build only)
         shell: bash
@@ -219,7 +225,7 @@ jobs:
       - name: Upload IPA and server patch
         uses: actions/upload-artifact@v4
         with:
-          name: PearGram-iOS-Test
+          name: PearGram-iOS-Release
           path: peargram-output/
           if-no-files-found: error
           retention-days: 14

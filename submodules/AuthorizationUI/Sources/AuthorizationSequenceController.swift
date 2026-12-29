@@ -70,6 +70,7 @@ public final class AuthorizationSequenceController: NavigationController, ASAuth
     private weak var owpengramServerPicker: ViewController?
     // Set by Back on the first account's phone entry: the next `.empty` state shows the picker over the splash.
     private var owpengramReopenServerPicker = false
+    private var pearGramStartingAuth = false
     
     private var owpengramHasServer: Bool {
         return OwpengramServers.hasBinding(accountBasePath: self.account.basePath)
@@ -205,7 +206,7 @@ public final class AuthorizationSequenceController: NavigationController, ASAuth
             }).startStandalone()
         } else {
             OwpengramServers.clearBinding(accountBasePath: self.account.basePath)
-            self.owpengramReopenServerPicker = true
+            self.owpengramReopenServerPicker = false
             let _ = self.engine.auth.setState(state: UnauthorizedAccountState(isTestingEnvironment: self.account.testingEnvironment, masterDatacenterId: self.account.masterDatacenterId, contents: .empty)).startStandalone()
         }
     }
@@ -233,7 +234,10 @@ public final class AuthorizationSequenceController: NavigationController, ASAuth
     /// The network of an auth record is built for one server, so picking a server starts a new auth record bound to
     /// it; the app then rebuilds the login flow on it, which goes straight to phone entry.
     private func owpengramStartAuth(server: OwpengramServer) {
+        guard !self.pearGramStartingAuth else { return }
+        self.pearGramStartingAuth = true
         if server.isTelegram && !self.otherAccountPhoneNumbers.1.isEmpty && OwpengramServers.telegramAccountLimitReached {
+            self.pearGramStartingAuth = false
             (self.topViewController as? ViewController)?.present(textAlertController(sharedContext: self.sharedContext, title: nil, text: "You've reached the limit of Telegram accounts. Log out of one of them first, or add an account on another server.", actions: [TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})]), in: .window(.root))
             return
         }
@@ -333,7 +337,7 @@ public final class AuthorizationSequenceController: NavigationController, ASAuth
                         strongSelf.presentationData = strongSelf.presentationData.withStrings(strings)
                     }
                     if !strongSelf.owpengramHasServer {
-                        strongSelf.pushViewController(strongSelf.owpengramServerPickerController(isRoot: false))
+                        strongSelf.owpengramStartAuth(server: OwpengramServers.owpengram)
                         return
                     }
                     let masterDatacenterId = strongSelf.account.masterDatacenterId
@@ -1463,11 +1467,7 @@ public final class AuthorizationSequenceController: NavigationController, ASAuth
             switch state {
                 case .empty:
                     if !self.otherAccountPhoneNumbers.1.isEmpty && !self.owpengramHasServer {
-                        // OwpenGram: "Add Account" starts with the server picker.
-                        let picker = self.owpengramServerPickerController(isRoot: true)
-                        if self.viewControllers.last !== picker {
-                            self.setViewControllers([picker], animated: !self.viewControllers.isEmpty)
-                        }
+                        self.owpengramStartAuth(server: OwpengramServers.owpengram)
                     } else if self.otherAccountPhoneNumbers.1.isEmpty && self.owpengramHasServer {
                         // OwpenGram: a server is already picked for this record, continue to phone entry.
                         let _ = self.engine.auth.setState(state: UnauthorizedAccountState(isTestingEnvironment: self.account.testingEnvironment, masterDatacenterId: self.account.masterDatacenterId, contents: .phoneEntry(countryCode: AuthorizationSequenceCountrySelectionController.defaultCountryCode(), number: ""))).startStandalone()
